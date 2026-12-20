@@ -36,7 +36,7 @@ export function wireModalConfirmShortcut(overlay: Element | null, btnOk: Element
 export function resolveFieldModalParent(from?: Element | null): HTMLElement {
   if (!from || !(from instanceof Element)) return document.body;
   if (from.closest('.p-dialog')) return document.body;
-  const shell = walkOutOfShadow(from);
+  const shell = walkFieldModalHost(from);
   if (shell instanceof HTMLElement) {
     if (isVueManagedDialog(shell) || shell.closest('.p-dialog')) return document.body;
     return shell;
@@ -83,21 +83,42 @@ function resolveAccessibleDialogHost(node: Element): Element | null {
  * Walk out of nested shadow roots (LWC) so closest() can see Lightning chrome.
  * Skips PrimeVue / other Vue-owned `[role="dialog"]` hosts.
  */
-function walkOutOfShadow(from: Element): Element | null {
+function walkOutOfShadow(
+  from: Element,
+  resolveHost: (node: Element) => Element | null,
+): Element | null {
   let node: Node | null = from;
   while (node) {
     if (node instanceof Element) {
-      const hit = resolveLightningDialogHost(node) || resolveAccessibleDialogHost(node);
+      const hit = resolveHost(node);
       if (hit) return hit;
     }
-    const root = node.getRootNode?.();
-    if (root instanceof ShadowRoot && root.host) {
+    const root = node.getRootNode?.() as ShadowRoot | Document | undefined;
+    // Prefer `.host` over `instanceof ShadowRoot` so tests / LWS still walk out.
+    if (root && 'host' in root && root.host) {
       node = root.host;
       continue;
     }
     break;
   }
   return null;
+}
+
+function walkFieldModalHost(from: Element): Element | null {
+  return walkOutOfShadow(
+    from,
+    (node) => resolveLightningDialogHost(node) || resolveAccessibleDialogHost(node),
+  );
+}
+
+/**
+ * Document preview must escape Lightning page stacking (flexipage regions,
+ * sticky designer chrome). Only nest it in a real Lightning modal / fill shell.
+ * Generic `[role="dialog"]` ancestors (popovers, page chrome) trapped the
+ * overlay behind Template design mode.
+ */
+function walkPreviewModalHost(from: Element): Element | null {
+  return walkOutOfShadow(from, (node) => resolveLightningDialogHost(node));
 }
 
 /**
@@ -108,10 +129,21 @@ function walkOutOfShadow(from: Element): Element | null {
 export function resolvePreviewModalParent(from?: Element | null): HTMLElement {
   if (!from || !(from instanceof Element)) return document.body;
   if (from.closest('.p-dialog')) return document.body;
-  const host = walkOutOfShadow(from) || resolveFieldModalParent(from);
-  if (host instanceof HTMLElement) {
-    if (isVueManagedDialog(host) || host.closest('.p-dialog')) return document.body;
-    return host;
+  const lightningHost = walkPreviewModalHost(from);
+  if (lightningHost instanceof HTMLElement) {
+    if (isVueManagedDialog(lightningHost) || lightningHost.closest('.p-dialog')) {
+      return document.body;
+    }
+    return lightningHost;
+  }
+  const docShell =
+    from.closest('.doc-shell') ||
+    from.closest('.slds-modal__content') ||
+    from.closest('.slds-modal__container') ||
+    from.closest('.slds-modal');
+  if (docShell instanceof HTMLElement) {
+    if (isVueManagedDialog(docShell) || docShell.closest('.p-dialog')) return document.body;
+    return docShell;
   }
   return document.body;
 }

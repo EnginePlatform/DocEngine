@@ -27,22 +27,32 @@
         <p class="subtitle">Please complete the fields below and submit.</p>
       </header>
 
+      <div lwc:dom="manual" class="doc-actions"></div>
       <div lwc:dom="manual" class="doc-editor-host__sticky sticky-chrome"></div>
-      <div
-        lwc:dom="manual"
-        class="doc-editor-root doc-editor-host doc-editor-host__surface editor-root"
-      ></div>
-      <div lwc:dom="manual" class="doc-actions slds-hide"></div>
+      <div class="fill-workspace">
+        <div
+          lwc:dom="manual"
+          class="doc-editor-root doc-editor-host doc-editor-host__surface editor-root"
+        ></div>
+        <aside
+          lwc:dom="manual"
+          class="voice-fill-rail voice-fill-host is-voice-fill-hidden"
+          hidden
+          aria-label="Voice fill"
+        ></aside>
+      </div>
 
       <div class="actions">
-        <lightning-button
-          variant="brand"
-          label="Submit"
+        <button
+          type="button"
+          class="submit-button"
           onclick={handleSubmit}
           disabled={submitDisabled}
-        ></lightning-button>
+        >
+          Submit
+        </button>
         <template if:true={statusMessage}>
-          <p class="status">{statusMessage}</p>
+          <p class="status" role="status">{statusMessage}</p>
         </template>
       </div>
     </template>

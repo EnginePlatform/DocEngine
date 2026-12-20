@@ -855,6 +855,12 @@ export interface CreateEditorUiOptions {
    * Uses Web Speech API by default; inject a custom adapter via `speechAdapter`.
    */
   voiceFill?: boolean;
+  /**
+   * Optional host for the Voice fill panel when `designLayout` is not `panels`
+   * (e.g. Salesforce modal right rail). When set, the panel mounts here instead
+   * of after the editor holder.
+   */
+  voiceFillParent?: HTMLElement | string;
 }
 
 export type FormulaFunctionKind = 'scalar' | 'aggregate';

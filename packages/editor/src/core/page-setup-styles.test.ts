@@ -77,6 +77,18 @@ describe('resolvePageContentWidthMm', () => {
       80,
     );
   });
+
+  it('allows small label stock (30×40 mm) without flooring to 40 mm', () => {
+    assert.equal(
+      resolvePageContentWidthMm({
+        format: 'custom',
+        widthMm: 30,
+        heightMm: 40,
+        margin: 2,
+      }),
+      26,
+    );
+  });
 });
 
 describe('applyPageFormatCssVars', () => {

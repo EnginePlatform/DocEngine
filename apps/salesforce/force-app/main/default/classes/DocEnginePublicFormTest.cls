@@ -233,6 +233,43 @@ private class DocEnginePublicFormTest {
   }
 
   @IsTest
+  static void submitCreateSkipsParentWhenRequiredFieldsMissing() {
+    DocEngine_Template__c t = new DocEngine_Template__c(
+      Name = 'Partial Map',
+      Object_API_Name__c = 'Lead',
+      Template_JSON__c =
+        '{"kind":"template","version":1,"blocks":[],"fieldSchemas":{},' +
+        '"fieldMapping":{"kind":"fieldMapping","version":1,"rules":[' +
+        '{"section":"Applicant","field":"Phone","sourcePath":"$payload.Phone"}' +
+        ']}}',
+      Is_Active__c = true,
+      Version__c = 1,
+      Public_Form_Enabled__c = true,
+      Public_Form_Mode__c = 'Create'
+    );
+    insert t;
+    DocEngineTemplateVersionService.ensureCurrentVersionId(t.Id);
+
+    DocEngineFormLinkController.FormLinkDTO req = new DocEngineFormLinkController.FormLinkDTO();
+    req.templateId = t.Id;
+    DocEngineFormLinkController.FormLinkDTO link = DocEngineFormLinkController.createFormLink(req);
+
+    Test.startTest();
+    String submitJson = DocEnginePublicFormController.submitPublicForm(
+      link.token,
+      '{"kind":"field","sections":{"Applicant":{"Phone":"555-0100"}}}',
+      null,
+      null
+    );
+    Test.stopTest();
+
+    Map<String, Object> submit = (Map<String, Object>) JSON.deserializeUntyped(submitJson);
+    System.assertEquals(true, submit.get('ok'));
+    System.assertEquals(null, submit.get('recordId'));
+    System.assertNotEquals(null, submit.get('documentId'));
+  }
+
+  @IsTest
   static void updateModeWritesExistingLead() {
     DocEngine_Template__c tmpl = makePublicTemplate();
     Lead lead = new Lead(LastName = 'Before', Company = 'Before Co');
@@ -338,5 +375,102 @@ private class DocEnginePublicFormTest {
       threw = true;
     }
     System.assert(threw);
+  }
+
+  @IsTest
+  static void guestSubmitDoesNotRequireGuestFieldSecurity() {
+    List<User> guests = [
+      SELECT Id
+      FROM User
+      WHERE UserType = 'Guest' AND IsActive = true
+      LIMIT 1
+    ];
+    if (guests.isEmpty()) {
+      return;
+    }
+
+    DocEngine_Template__c tmpl = makePublicTemplate();
+    DocEngineFormLinkController.FormLinkDTO req = new DocEngineFormLinkController.FormLinkDTO();
+    req.templateId = tmpl.Id;
+    DocEngineFormLinkController.FormLinkDTO link = DocEngineFormLinkController.createFormLink(req);
+
+    Map<String, Object> submit;
+    Test.startTest();
+    System.runAs(guests[0]) {
+      submit = DocEnginePublicFormService.submit(
+        link.token,
+        answersJson('GuestCo', 'Visitor'),
+        null,
+        null
+      );
+    }
+    Test.stopTest();
+
+    System.assertEquals(true, submit.get('ok'), JSON.serialize(submit));
+    System.assertNotEquals(
+      null,
+      submit.get('recordId'),
+      'Guest submit must write mapped Lead fields: ' + JSON.serialize(submit)
+    );
+    System.assertNotEquals(null, submit.get('documentId'));
+    Lead created = [
+      SELECT Company, LastName
+      FROM Lead
+      WHERE Id = :(Id) submit.get('recordId')
+    ];
+    System.assertEquals('GuestCo', created.Company);
+    System.assertEquals('Visitor', created.LastName);
+  }
+
+  @IsTest
+  static void guestSubmitSavesDocumentWhenEncounterCreateFieldsMissing() {
+    if (Schema.getGlobalDescribe().get('ClinicalEncounter') == null) {
+      return;
+    }
+    List<User> guests = [
+      SELECT Id
+      FROM User
+      WHERE UserType = 'Guest' AND IsActive = true
+      LIMIT 1
+    ];
+    if (guests.isEmpty()) {
+      return;
+    }
+
+    DocEngine_Template__c t = new DocEngine_Template__c(
+      Name = 'Encounter Public',
+      Object_API_Name__c = 'ClinicalEncounter',
+      Template_JSON__c =
+        '{"kind":"template","version":1,"blocks":[],"fieldSchemas":{},' +
+        '"fieldMapping":{"kind":"fieldMapping","version":1,"rules":[' +
+        '{"section":"Header","field":"Visit Date","sourcePath":"StartDate"}' +
+        ']}}',
+      Is_Active__c = true,
+      Version__c = 1,
+      Public_Form_Enabled__c = true,
+      Public_Form_Mode__c = 'Create'
+    );
+    insert t;
+    DocEngineTemplateVersionService.ensureCurrentVersionId(t.Id);
+
+    DocEngineFormLinkController.FormLinkDTO req = new DocEngineFormLinkController.FormLinkDTO();
+    req.templateId = t.Id;
+    DocEngineFormLinkController.FormLinkDTO link = DocEngineFormLinkController.createFormLink(req);
+
+    Map<String, Object> submit;
+    Test.startTest();
+    System.runAs(guests[0]) {
+      submit = DocEnginePublicFormService.submit(
+        link.token,
+        '{"kind":"field","sections":{"Header":{"Visit Date":"2026-12-20"}}}',
+        null,
+        null
+      );
+    }
+    Test.stopTest();
+
+    System.assertEquals(true, submit.get('ok'), JSON.serialize(submit));
+    System.assertEquals(null, submit.get('recordId'), JSON.serialize(submit));
+    System.assertNotEquals(null, submit.get('documentId'));
   }
 }

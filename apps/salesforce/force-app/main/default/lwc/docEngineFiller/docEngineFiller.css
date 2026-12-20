@@ -1,5 +1,6 @@
 :host {
   display: block;
+  position: relative;
 }
 
 .doc-editor-root {
@@ -43,8 +44,83 @@
   min-height: 2rem;
 }
 
+.fill-workspace {
+  --doc-voice-gap: 12px;
+  --doc-voice-width: 300px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 0;
+  /* Definite height so the overlay top+bottom resolve */
+  height: min(70vh, 720px);
+  max-height: 70vh;
+  align-self: stretch;
+  overflow: hidden;
+}
+
 .editor-root {
-  min-height: 320px;
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+
+.voice-fill-rail,
+.voice-fill-host {
+  position: absolute !important;
+  top: var(--doc-voice-gap, 12px) !important;
+  right: var(--doc-voice-gap, 12px) !important;
+  bottom: var(--doc-voice-gap, 12px) !important;
+  left: auto !important;
+  z-index: 20;
+  display: flex !important;
+  flex-direction: column !important;
+  width: min(var(--doc-voice-width, 300px), calc(100% - (2 * var(--doc-voice-gap, 12px)))) !important;
+  max-width: var(--doc-voice-width, 300px) !important;
+  height: auto !important;
+  max-height: none !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+  margin: 0 !important;
+  border: 1px solid var(--lwc-colorBorder, #c9c9c9);
+  border-radius: 8px;
+  background: var(--lwc-colorBackgroundAlt, #fff);
+  box-shadow: 0 8px 28px rgb(15 23 42 / 0.18);
+}
+
+.voice-fill-rail.is-voice-fill-hidden,
+.voice-fill-rail[hidden],
+.voice-fill-host.is-voice-fill-hidden,
+.voice-fill-host[hidden] {
+  display: none !important;
+}
+
+.voice-fill-rail > .voice-fill-panel,
+.voice-fill-host > .voice-fill-panel {
+  flex: 1 1 auto !important;
+  height: 100% !important;
+  max-height: 100% !important;
+  min-height: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+}
+
+.voice-fill-rail .voice-fill-panel__body,
+.voice-fill-host .voice-fill-panel__body {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+}
+
+.voice-fill-rail .voice-fill-panel__footer,
+.voice-fill-host .voice-fill-panel__footer {
+  flex: 0 0 auto !important;
+  margin-top: auto !important;
 }
 
 .toolbar-row {

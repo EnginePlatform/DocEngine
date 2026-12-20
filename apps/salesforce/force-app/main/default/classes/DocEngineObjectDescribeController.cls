@@ -48,15 +48,22 @@ public with sharing class DocEngineObjectDescribeController {
     @AuraEnabled public String label;
   }
 
+  /** Cap for Data Source combobox; preferred objects always included first. */
+  @TestVisible
+  private static final Integer MAX_SOURCE_OBJECTS = 500;
+
   /**
-   * Createable, queryable objects suitable as a document data source.
+   * Accessible, queryable objects suitable as a document data source.
+   * Createable is not required — templates bind to existing records for fill.
+   * Preferred CRM / Health Cloud objects are listed first; remaining objects are
+   * merged (custom + standard) and sorted by label so standards are not starved
+   * by a large managed-package custom inventory.
    */
   @AuraEnabled(cacheable=true)
   public static List<ObjectOption> listSourceObjects(String searchTerm) {
     String q = String.isBlank(searchTerm) ? '' : searchTerm.trim().toLowerCase();
     List<ObjectOption> preferred = new List<ObjectOption>();
-    List<ObjectOption> custom = new List<ObjectOption>();
-    List<ObjectOption> other = new List<ObjectOption>();
+    List<ObjectOption> rest = new List<ObjectOption>();
 
     Set<String> preferredNames = new Set<String>{
       'Account',
@@ -67,12 +74,20 @@ public with sharing class DocEngineObjectDescribeController {
       'Contract',
       'Order',
       'Product2',
-      'Quote'
+      'Quote',
+      // Health Cloud / clinical
+      'ClinicalEncounter',
+      'Patient',
+      'CarePlan',
+      'CareProgram',
+      'HealthCondition',
+      'MedicationRequest',
+      'PersonAccount'
     };
 
     for (Schema.SObjectType t : Schema.getGlobalDescribe().values()) {
       Schema.DescribeSObjectResult d = t.getDescribe();
-      if (!d.isAccessible() || !d.isCreateable() || !d.isQueryable()) {
+      if (!d.isAccessible() || !d.isQueryable()) {
         continue;
       }
       String api = d.getName();
@@ -106,23 +121,19 @@ public with sharing class DocEngineObjectDescribeController {
 
       if (preferredNames.contains(api)) {
         preferred.add(opt);
-      } else if (d.isCustom()) {
-        custom.add(opt);
       } else {
-        other.add(opt);
+        rest.add(opt);
       }
     }
 
     preferred.sort();
-    custom.sort();
+    rest.sort();
     List<ObjectOption> out = new List<ObjectOption>();
     out.addAll(preferred);
-    out.addAll(custom);
-    Integer room = 200 - out.size();
+    Integer room = MAX_SOURCE_OBJECTS - out.size();
     if (room > 0) {
-      other.sort();
-      for (Integer i = 0; i < other.size() && i < room; i++) {
-        out.add(other[i]);
+      for (Integer i = 0; i < rest.size() && i < room; i++) {
+        out.add(rest[i]);
       }
     }
     return out;
@@ -593,17 +604,34 @@ public with sharing class DocEngineObjectDescribeController {
     Map<String, Schema.SObjectField> fieldMap = rd.fields.getMap();
     Integer count = 0;
 
+    // Prefer identity + common Person Account / Contact demographics so they
+    // are not dropped when the related object exceeds MAX_RELATED_FIELDS.
     for (
       String candidate : new List<String>{
         'Name',
         'FirstName',
         'LastName',
+        'MiddleName',
+        'Salutation',
         'Subject',
         'Title',
         'CaseNumber',
         'Email',
         'Phone',
-        'Username'
+        'MobilePhone',
+        'Username',
+        'Birthdate',
+        'PersonBirthdate',
+        'HealthCloudGA__BirthDate__pc',
+        'HealthCloudGA__BirthDate__c',
+        'PersonEmail',
+        'PersonMobilePhone',
+        'PersonHomePhone',
+        'PersonMailingStreet',
+        'PersonMailingCity',
+        'PersonMailingState',
+        'PersonMailingPostalCode',
+        'PersonMailingCountry'
       }
     ) {
       if (count >= MAX_RELATED_FIELDS) {

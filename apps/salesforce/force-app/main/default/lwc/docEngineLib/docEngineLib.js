@@ -33,8 +33,13 @@ export async function ensureDocEngineAssets(component) {
     return;
   }
   // LWS-safe PDF preview: native browser PDF plugin inside Static Resource iframe.
-  window.__DOCENGINE_PDF_VIEWER_URL__ = `${pdfViewer}/viewer.html?v=4`;
-  await Promise.all([loadStyle(component, editorCss), loadScript(component, editorJs)]);
+  // Cache-bust static resources when layout/voice CSS+JS change (SF CDN is sticky).
+  const ASSET_V = 'preview-stack-22';
+  window.__DOCENGINE_PDF_VIEWER_URL__ = `${pdfViewer}/viewer.html?v=${ASSET_V}`;
+  await Promise.all([
+    loadStyle(component, `${editorCss}?v=${ASSET_V}`),
+    loadScript(component, `${editorJs}?v=${ASSET_V}`),
+  ]);
   assetsByComponent.set(component, true);
 }
 
@@ -829,6 +834,7 @@ export function createDocEditor(options) {
       chromeParent,
       documentActionsContainer,
       stickyChrome: false,
+      voiceFill: true,
       ...(uiOptions || {}),
       // LWS blocks blob: iframe.src — Static Resource viewer shows original PDF bytes
       embedPdfInIframe: false

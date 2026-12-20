@@ -8,7 +8,7 @@ import {
   scrollFillFieldIntoView,
   setFillFieldFocus,
   shouldAdvanceFillFieldAfterPicker,
-  FILL_FIELD_AUTO_ADVANCE_BOTTOM_INSET,
+  FILL_FIELD_VOICE_BOTTOM_INSET,
 } from '../fields/fill-field-focus.js';
 
 export type SetFillFieldValueOptions = {
@@ -98,7 +98,8 @@ export function setFillFieldValue(options: SetFillFieldValueOptions): {
     if (nextToken) {
       setFillFieldFocus(nextToken, holder);
       scrollFillFieldIntoView(nextToken, {
-        bottomInset: FILL_FIELD_AUTO_ADVANCE_BOTTOM_INSET,
+        bottomInset: FILL_FIELD_VOICE_BOTTOM_INSET,
+        documentInset: true,
       });
     }
   }

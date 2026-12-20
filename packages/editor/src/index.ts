@@ -349,3 +349,13 @@ export {
   bestSpeechSimilarity,
   stemSpeechToken,
 } from './voice/normalize-speech.js';
+export {
+  resolveVoiceCommand,
+  normalizeCommandSpeechText,
+  voiceCommandHint,
+  voiceCommandLocaleFamily,
+} from './voice/voice-commands.js';
+export type {
+  VoiceCommand,
+  VoiceCommandLocaleFamily,
+} from './voice/voice-commands.js';

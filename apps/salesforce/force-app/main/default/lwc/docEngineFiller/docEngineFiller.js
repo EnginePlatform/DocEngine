@@ -350,7 +350,10 @@ export default class DocEngineFiller extends LightningElement {
           data: this._initialData || emptyDocument(),
           recordId: this.recordId,
           resolveListItems: this._resolveListItems.bind(this),
-          onShareDocument: (artifact) => this._openShareDialog(artifact)
+          onShareDocument: (artifact) => this._openShareDialog(artifact),
+          ui: {
+            voiceFillParent: this.template.querySelector('.voice-fill-rail') || undefined
+          }
         })
       );
 

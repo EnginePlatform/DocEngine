@@ -3709,6 +3709,10 @@ export async function pickFillFieldFromToken(
   }
 
   setFillFieldFocus(token, holder);
+  // Lift bottom-of-page fields before the picker opens (needs redactor bottom pad).
+  scrollFillFieldIntoView(token, {
+    bottomInset: FILL_FIELD_AUTO_ADVANCE_BOTTOM_INSET,
+  });
 
   const fromDom = readTokenValue(token);
   const fromMap = callbacks?.fieldValues?.[fieldId];
@@ -3770,9 +3774,8 @@ export async function pickFillFieldFromToken(
 
     if (nextToken?.isConnected) {
       restoreFillFieldFocusAfterPicker(nextToken.dataset.fieldId, holder, nextToken);
-      scrollFillFieldIntoView(nextToken, {
-        bottomInset: FILL_FIELD_AUTO_ADVANCE_BOTTOM_INSET,
-      });
+      // Scroll once after the previous modal closes — scrolling while it is still
+      // open (then again after close) double-applies and overscrolls SF record pages.
       scheduleAfterFillModalClose(() => {
         if (!nextToken.isConnected) return;
         const nextId = nextToken.dataset?.fieldId;
@@ -3780,7 +3783,6 @@ export async function pickFillFieldFromToken(
         if (!isFieldEditableInFillMode(nextSchema, { fieldId: nextId, fieldSchemas: getSchemas() })) {
           return;
         }
-        // Re-apply after the previous modal tears down so the next field sits higher.
         scrollFillFieldIntoView(nextToken, {
           bottomInset: FILL_FIELD_AUTO_ADVANCE_BOTTOM_INSET,
         });

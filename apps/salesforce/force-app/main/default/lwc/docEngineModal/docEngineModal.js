@@ -186,7 +186,106 @@ export default class DocEngineModal extends LightningModal {
     this._destroyEditor();
   }
 
+  /**
+   * Stretch the dialog to the window and kill the OUTER modal scrollbar.
+   * Only .editor-root inside .doc-shell should scroll the document.
+   */
+  _fitModalToViewport() {
+    const GAP = 8;
+    const hPx = Math.max(200, Math.round(window.innerHeight - GAP * 2));
+    const h = hPx + 'px';
+    const w = 'calc(100% - ' + GAP * 2 + 'px)';
+    const apply = (el) => {
+      if (!el || !el.classList || !el.style) return;
+      if (el.classList.contains('slds-modal')) {
+        el.style.setProperty('padding', GAP + 'px', 'important');
+        el.style.setProperty('overflow', 'hidden', 'important');
+      }
+      if (el.classList.contains('slds-modal__container')) {
+        el.style.setProperty('margin', '0 auto', 'important');
+        // Fixed height (not just max-height) so the container cannot grow
+        // past the viewport and create a second, outer scrollbar.
+        el.style.setProperty('height', h, 'important');
+        el.style.setProperty('max-height', h, 'important');
+        el.style.setProperty('min-height', '0', 'important');
+        el.style.setProperty('overflow', 'hidden', 'important');
+        el.style.setProperty('display', 'flex', 'important');
+        el.style.setProperty('flex-direction', 'column', 'important');
+        el.style.setProperty('width', w, 'important');
+        el.style.setProperty('max-width', 'none', 'important');
+      }
+    };
+    const start = this.template && this.template.host;
+    let node = start;
+    let container = null;
+    let modal = null;
+    while (node) {
+      if (node.nodeType === 1) {
+        if (node.classList && node.classList.contains('slds-modal__container')) container = node;
+        if (node.classList && node.classList.contains('slds-modal')) {
+          modal = node;
+          break;
+        }
+      }
+      if (node.assignedSlot) {
+        node = node.assignedSlot;
+        continue;
+      }
+      if (node.parentElement) {
+        node = node.parentElement;
+        continue;
+      }
+      const root = node.getRootNode && node.getRootNode();
+      if (root && root instanceof ShadowRoot) {
+        node = root.host;
+        continue;
+      }
+      break;
+    }
+    if (!container && modal && modal.querySelector) {
+      container = modal.querySelector('.slds-modal__container');
+    }
+    apply(modal);
+    apply(container);
+    try {
+      document.querySelectorAll('.slds-modal, .slds-modal__container').forEach(apply);
+    } catch (e) {
+      /* LWS may block */
+    }
+
+    const modalHeader = this.template && this.template.querySelector('lightning-modal-header');
+    const modalFooter = this.template && this.template.querySelector('lightning-modal-footer');
+    const modalBody = this.template && this.template.querySelector('.modal-body');
+    if (modalHeader && modalHeader.style) {
+      modalHeader.style.setProperty('flex', '0 0 auto', 'important');
+    }
+    if (modalFooter && modalFooter.style) {
+      modalFooter.style.setProperty('flex', '0 0 auto', 'important');
+    }
+    if (modalBody && modalBody.style) {
+      modalBody.style.setProperty('overflow', 'hidden', 'important');
+      modalBody.style.setProperty('flex', '1 1 0', 'important');
+      modalBody.style.setProperty('min-height', '0', 'important');
+    }
+
+    const shell = this.template && this.template.querySelector('.doc-shell');
+    if (
+      shell &&
+      shell.classList &&
+      !shell.classList.contains('doc-shell--preview-only') &&
+      modalBody &&
+      modalBody.clientHeight > 120
+    ) {
+      const avail = Math.round(modalBody.clientHeight);
+      shell.style.setProperty('height', avail + 'px', 'important');
+      shell.style.setProperty('max-height', avail + 'px', 'important');
+      shell.style.setProperty('min-height', '0', 'important');
+      shell.style.setProperty('overflow', 'hidden', 'important');
+    }
+  }
+
   renderedCallback() {
+    this._fitModalToViewport();
     if (!this._pendingInit || this._editorInitialized) return;
     const editorRoot = this.template.querySelector('.editor-root');
     const stickyChrome = this.template.querySelector('.sticky-chrome');
@@ -429,7 +528,8 @@ export default class DocEngineModal extends LightningModal {
             this._markDirty();
           },
           ui: {
-            showPreview: this._asBool(this.showPreview, true)
+            showPreview: this._asBool(this.showPreview, true),
+            voiceFillParent: this.template.querySelector('.voice-fill-rail') || undefined
           }
         })
       );

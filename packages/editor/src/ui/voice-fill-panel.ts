@@ -2,6 +2,7 @@ import type {
   VoiceFillController,
   VoiceFillSnapshot,
 } from '../voice/voice-fill-controller.js';
+import { voiceCommandHint } from '../voice/voice-commands.js';
 
 function escapeHtml(value: unknown) {
   return String(value ?? '')
@@ -51,8 +52,6 @@ export function createVoiceFillPanel(controller: VoiceFillController) {
         <span class="voice-fill-panel__field-caption" data-role="options-caption">Available values</span>
         <ul class="voice-fill-panel__option-list" data-role="options"></ul>
       </div>
-      <p class="voice-fill-panel__transcript" data-role="transcript"></p>
-      <p class="voice-fill-panel__hint" data-role="hint"></p>
     </section>
   `;
   root.appendChild(body);
@@ -60,6 +59,8 @@ export function createVoiceFillPanel(controller: VoiceFillController) {
   const footer = document.createElement('div');
   footer.className = 'voice-fill-panel__footer';
   footer.innerHTML = `
+    <p class="voice-fill-panel__transcript" data-role="transcript"></p>
+    <p class="voice-fill-panel__hint" data-role="hint"></p>
     <button
       type="button"
       class="voice-fill-panel__suspend"
@@ -75,13 +76,13 @@ export function createVoiceFillPanel(controller: VoiceFillController) {
   const phaseLabel = body.querySelector('[data-role="phase-label"]') as HTMLElement;
   const micDot = body.querySelector('[data-role="mic-dot"]') as HTMLElement;
   const suspendBtn = footer.querySelector('[data-role="suspend"]') as HTMLButtonElement;
-  const transcriptEl = body.querySelector('[data-role="transcript"]') as HTMLElement;
+  const transcriptEl = footer.querySelector('[data-role="transcript"]') as HTMLElement;
   const fieldBlock = body.querySelector('[data-role="field-block"]') as HTMLElement;
   const fieldLabel = body.querySelector('[data-role="field-label"]') as HTMLElement;
   const optionsBlock = body.querySelector('[data-role="options-block"]') as HTMLElement;
   const optionsCaption = body.querySelector('[data-role="options-caption"]') as HTMLElement;
   const optionsEl = body.querySelector('[data-role="options"]') as HTMLElement;
-  const hintEl = body.querySelector('[data-role="hint"]') as HTMLElement;
+  const hintEl = footer.querySelector('[data-role="hint"]') as HTMLElement;
 
   function phaseText(snapshot: VoiceFillSnapshot) {
     if (snapshot.suspended) return 'Paused — talk with patient';
@@ -205,23 +206,21 @@ export function createVoiceFillPanel(controller: VoiceFillController) {
           ? '…'
           : '—';
 
+    const commandHint = voiceCommandHint(snapshot.lang);
     if (snapshot.suspended) {
       hintEl.textContent =
         'Mic is off. Talk with the patient, then press Resume mic.';
     } else if (snapshot.phase === 'listeningNavigate') {
-      hintEl.textContent = 'Say a field label, or click a field on the document.';
+      hintEl.textContent = `Say a field label, or click a field on the document. ${commandHint}`;
     } else if (snapshot.phase === 'listeningAnswer') {
       if (snapshot.focusedSchemaType === 'tree') {
-        hintEl.textContent =
-          'Speak a tree value (or check several). Nested leaves use the full path, e.g. “pain in the eye”.';
+        hintEl.textContent = `Speak a tree value (or check several). Nested leaves use the full path, e.g. “pain in the eye”. ${commandHint}`;
       } else if (multi) {
-        hintEl.textContent =
-          'Check multiple values with the mouse (or speak them). Then click the next field.';
+        hintEl.textContent = `Check multiple values with the mouse (or speak them). ${commandHint}`;
       } else if (options.length) {
-        hintEl.textContent =
-          'Speak a value from the list (or click one). Choice fields advance automatically.';
+        hintEl.textContent = `Speak a value from the list (or click one). ${commandHint}`;
       } else {
-        hintEl.textContent = 'Speak the value. It will fill automatically.';
+        hintEl.textContent = `Speak the value. It will fill automatically. ${commandHint}`;
       }
     } else {
       hintEl.textContent = '';

@@ -14,7 +14,7 @@ import { printBlob, printHtmlDocument } from '../utils/print-document.js';
 import { buildExportFilename } from '../utils/export-filename.js';
 import { wireModalEscape } from './wire-modal-escape.js';
 import { renderPdfBlobToContainer } from './pdf-canvas-preview.js';
-import { mountFieldModalOverlay } from './wire-modal-palette.js';
+import { mountFieldModalOverlay, resolvePreviewModalParent } from './wire-modal-palette.js';
 
 const PDF_ENGINE_WARM_KEY = 'docengine-pdf-engine-warm';
 
@@ -68,6 +68,8 @@ export function createPreviewModal({
   /** When false (e.g. Salesforce LWS), embed via Static Resource viewer (native PDF, pdf.js fallback). */
   embedPdfInIframe = true,
   parent = null,
+  /** Editor holder — re-resolve mount parent on open so preview stays above design chrome. */
+  from = null,
   /** Fired when preview opens/closes (more reliable than reading overlay.hidden under LWS). */
   onOpenChange = null,
   /**
@@ -524,6 +526,21 @@ export function createPreviewModal({
     syncFooterButtons();
   }
 
+  function resolveMountParent() {
+    if (from instanceof Element) return resolvePreviewModalParent(from);
+    return parent;
+  }
+
+  function raisePreviewStacking() {
+    overlay.style.setProperty('z-index', '100000', 'important');
+    if (overlay.classList.contains('modal-overlay--contained')) {
+      overlay.style.setProperty('position', 'absolute', 'important');
+    } else {
+      overlay.style.setProperty('position', 'fixed', 'important');
+      overlay.style.setProperty('inset', '0', 'important');
+    }
+  }
+
   function open(doc: any, options: any = {}) {
     currentDoc = doc;
     pdfBlob = null;
@@ -531,7 +548,8 @@ export function createPreviewModal({
     hideEmptyValues = options.hideEmptyValues === true;
     hideEmptyCheckbox.checked = hideEmptyValues;
     applyChromeTextStyle();
-    mountFieldModalOverlay(overlay, parent);
+    mountFieldModalOverlay(overlay, resolveMountParent());
+    raisePreviewStacking();
     setOpen(true);
     showHtmlPreview(doc);
     void refreshPdfAvailability();

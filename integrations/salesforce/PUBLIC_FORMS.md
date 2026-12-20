@@ -33,7 +33,7 @@ Public Forms are **not** another authenticated LWC mode. Guest Experience Cloud 
 2. New page route **`docengine-form`** (URL: `/s/docengine-form`).
 3. Drop **DocEngine Public Form** (`docEnginePublicForm`) on the page.
 4. Guest User profile / permission set:
-   - Assign **`DocEngine Public Form Guest`** (`DocEngine_Public_Form_Guest`) for package object / Apex access.
+   - Assign **`DocEngine Public Form Guest`** (`DocEngine_Public_Form_Guest`) for Apex access. Guest licenses cannot take Edit permissions; writeback is elevated.
    - Enable **`DocEnginePublicFormController`** (and the public form LWC) on the Guest profile if the perm set alone is not enough.
    - Guest does **not** need Create/Edit on Account/Lead/etc. for Submit — writeback runs elevated (`applyElevated` + `SYSTEM_MODE`).
 5. Make Static Resources public for the site: `DocEngineBundle`, `DocEngineCss`, `DocEnginePdfViewer` (Guest must load the editor).
@@ -241,8 +241,8 @@ Never return template admin fields, mapping sample JSON, or internal error stack
 4. writeback (optional):
      invert fieldMapping.rules → Map<fieldApiName, value>
      block Id, OwnerId, etc.; elevated path skips Guest CRUD checks
-     Mode Create + mapped values → insert SObject(objectApiName)
-     Mode Create + no mapped values → skip parent insert (Document-only submission)
+     Mode Create + mapped values that include required create fields → insert SObject(objectApiName)
+     Mode Create + no mapped values, or mapped values missing required create fields → skip parent insert (Document-only submission)
      Mode Update → update link.Record_Id__c when mapped values exist
 5. save DocEngine_Document__c
      Record_Id__c = parent Id (nullable when Create has no mapping)
@@ -256,7 +256,7 @@ Never return template admin fields, mapping sample JSON, or internal error stack
 
 Elevation: a dedicated `DocEnginePublicFormService` (`without sharing` **or** system mode with hard allowlists) may read published template versions and insert the target record when Guest FLS is insufficient. Document every elevation for AppExchange review.
 
-**Submit writeback:** `DocEngineWriteback.applyElevated` builds the SObject **without** requiring Guest object/field CRUD (`isCreateable` / `isUpdateable`). Field mapping is **optional** — Create with no invertible rules (or no answered mapped fields) still saves `DocEngine_Document__c` and may attach PDF/HTML to the document only. When mapped values exist, `DocEnginePublicFormService` inserts/updates the parent with `AccessLevel.SYSTEM_MODE`.
+**Submit writeback:** `DocEngineWriteback.applyElevated` builds the SObject **without** requiring Guest object/field CRUD (`isCreateable` / `isUpdateable`). `sanitizeElevatedForDml` then checks the pinned mapping allowlist and structural field rules (blocked, calculated, auto-number). It does **not** apply Guest FLS; `Security.stripInaccessible` would reject mapped fields the Guest profile cannot edit. Field mapping is **optional** — Create with no invertible rules (or no answered mapped fields) still saves `DocEngine_Document__c` and may attach PDF/HTML to the document only. When mapped values exist and required create fields are present, `DocEnginePublicFormService` inserts/updates the parent with `AccessLevel.SYSTEM_MODE`. If a Create mapping writes some fields but omits required values the object cannot default, submit still saves the document and skips the parent insert.
 
 ---
 

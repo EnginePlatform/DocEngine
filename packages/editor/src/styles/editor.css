@@ -3403,24 +3403,89 @@ body.design-mode--panels .field-palette--vertical {
   overflow-y: auto;
 }
 
-.voice-fill-host {
-  position: sticky;
-  top: 12px;
-  width: min(320px, 36vw);
-  max-height: calc(100vh - 24px);
-  margin-left: 12px;
-  flex-shrink: 0;
+/*
+ * Voice fill: fixed height = workspace (top+bottom). Shell widens when open.
+ * Body scrolls; Pause stays at the bottom — height does not follow content.
+ */
+.voice-fill-layout,
+.fill-workspace {
+  --doc-voice-gap: 12px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  align-self: stretch;
+  overflow: hidden;
+}
+
+.voice-fill-layout > .editor-holder,
+.voice-fill-layout > .editor-root,
+.voice-fill-layout > .doc-editor-host,
+.voice-fill-layout > [data-docengine-editor],
+.fill-workspace > .editor-root,
+.fill-workspace > .doc-editor-root,
+.fill-workspace > .doc-editor-host {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
   overflow: auto;
+}
+
+/*
+ * Voice = absolute overlay in the right gutter. Height spans the editor area
+ * (top + bottom gap) = visible dialog viewport. No content/page/max-height cap.
+ */
+.voice-fill-host,
+.fill-workspace > .voice-fill-rail,
+.voice-fill-layout > .voice-fill-host {
+  position: absolute;
+  top: var(--doc-voice-gap, 12px);
+  right: var(--doc-voice-gap, 12px);
+  bottom: var(--doc-voice-gap, 12px);
+  left: auto;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  width: min(300px, calc(100% - (2 * var(--doc-voice-gap, 12px))));
+  max-width: 320px;
+  height: auto;
+  max-height: none;
+  min-height: 0;
+  margin: 0;
+  overflow: hidden;
   border: 1px solid var(--me-border, #d4d4d8);
   border-radius: 8px;
   background: var(--me-surface-0, #fff);
+  box-shadow: 0 8px 28px rgb(15 23 42 / 0.18);
+  box-sizing: border-box;
+}
+
+.voice-fill-host > .voice-fill-panel,
+.fill-workspace > .voice-fill-rail > .voice-fill-panel,
+.voice-fill-layout > .voice-fill-host > .voice-fill-panel {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+}
+
+.voice-fill-host.is-voice-fill-hidden,
+.voice-fill-host[hidden],
+.fill-workspace > .voice-fill-rail.is-voice-fill-hidden,
+.fill-workspace > .voice-fill-rail[hidden] {
+  display: none !important;
 }
 
 .voice-fill-panel {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  height: 100%;
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  height: 100% !important;
+  max-height: 100% !important;
+  overflow: hidden !important;
   background: var(--me-surface-0, #fff);
   font-size: 13px;
   color: var(--me-text, #1f2937);
@@ -3430,6 +3495,44 @@ body.design-mode--panels .field-palette--vertical {
   flex-shrink: 0;
   padding: 12px 14px 8px;
   border-bottom: 1px solid var(--me-border, #e5e7eb);
+}
+
+.voice-fill-panel__header--drag {
+  cursor: move;
+  touch-action: none;
+  user-select: none;
+}
+
+.voice-fill-host.is-voice-fill-dragging,
+.voice-fill-host.is-voice-fill-dragging .voice-fill-panel__header--drag {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.voice-fill-resize {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 16px;
+  height: 16px;
+  cursor: nwse-resize;
+  z-index: 3;
+  touch-action: none;
+}
+
+.voice-fill-resize::after {
+  content: '';
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid #94a3b8;
+  border-bottom: 2px solid #94a3b8;
+}
+
+.voice-fill-host.is-voice-fill-resizing {
+  user-select: none;
 }
 
 .voice-fill-panel__header-row {
@@ -3485,12 +3588,18 @@ body.design-mode--panels .field-palette--vertical {
 .voice-fill-panel__body {
   flex: 1 1 0;
   min-height: 0;
-  overflow: auto;
-  padding: 10px 14px 16px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: 10px 14px 8px;
 }
 
 .voice-fill-panel__section {
-  margin-bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 0;
+  margin-bottom: 0;
 }
 
 .voice-fill-panel__section-title {
@@ -3528,9 +3637,10 @@ body.design-mode--panels .field-palette--vertical {
 }
 
 .voice-fill-panel__footer {
+  flex: 0 0 auto;
   flex-shrink: 0;
   margin-top: auto;
-  padding: 12px 14px 16px;
+  padding: 8px 14px 16px;
   border-top: 1px solid var(--me-border, #e5e7eb);
   background: var(--me-surface-0, #fff);
 }
@@ -3587,7 +3697,7 @@ body.design-mode--panels .field-palette--vertical {
 }
 
 .voice-fill-panel__transcript {
-  margin: 8px 0 0;
+  margin: 0 0 8px;
   padding: 8px 10px;
   border-radius: 6px;
   background: var(--me-surface-50, #f8fafc);
@@ -3621,7 +3731,7 @@ body.design-mode--panels .field-palette--vertical {
 }
 
 .voice-fill-panel__hint {
-  margin: 10px 0 0;
+  margin: 0 0 10px;
   color: var(--me-text-muted, #64748b);
   font-size: 12px;
   line-height: 1.4;
@@ -3629,6 +3739,10 @@ body.design-mode--panels .field-palette--vertical {
 
 .voice-fill-panel__options {
   margin-top: 12px;
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .voice-fill-panel__option-list {
@@ -3637,8 +3751,12 @@ body.design-mode--panels .field-palette--vertical {
   padding: 0;
   display: flex;
   flex-wrap: wrap;
+  align-content: flex-start;
+  align-items: flex-start;
   gap: 6px;
-  max-height: 220px;
+  flex: 1 1 0;
+  min-height: 0;
+  max-height: none;
   overflow: auto;
 }
 
@@ -4673,6 +4791,11 @@ body.design-mode--panels .editor-top-chrome {
 .modal-overlay--field-mapping {
   /* Above PrimeVue/OpenVue Dialog masks (setup editor). */
   z-index: 50000;
+}
+
+/* Document preview must sit above Template design chrome / Lightning page stacks. */
+.modal-overlay--preview {
+  z-index: 100000;
 }
 
 .modal-overlay--field-mapping .modal--field-mapping {

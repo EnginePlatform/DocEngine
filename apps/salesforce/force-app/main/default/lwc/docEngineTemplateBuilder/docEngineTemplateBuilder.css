@@ -115,6 +115,11 @@
 
 .editor-root {
   min-height: 480px;
+  /* Keep fill-mode scroll inside the editor — avoids Lightning record page
+     jumping into Details when advancing fields. */
+  max-height: min(70vh, 56rem);
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
 /* When panels layout wraps the holder, keep fill mode from collapsing in Lightning cards */

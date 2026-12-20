@@ -2,7 +2,9 @@ import { formatListItemLabel } from '../fields/manual-field-values.js';
 import { findLiveFieldToken, readTokenValue } from '../fields/inline-fields.js';
 import {
   collectEditableFillFieldTokens,
+  FILL_FIELD_VOICE_BOTTOM_INSET,
   getFocusedFillFieldToken,
+  moveFillFieldFocus,
   scrollFillFieldIntoView,
   setFillFieldFocus,
 } from '../fields/fill-field-focus.js';
@@ -17,6 +19,7 @@ import {
 } from './answer-resolver.js';
 import { flattenTreeToAnswerItems } from './tree-answer-items.js';
 import { setFillFieldValue } from './set-fill-field-value.js';
+import { resolveVoiceCommand } from './voice-commands.js';
 import type { SpeechToTextAdapter, SpeechToTextStatus } from './speech-to-text.js';
 import { createWebSpeechAdapter } from './speech-to-text.js';
 
@@ -335,7 +338,10 @@ export function createVoiceFillController(options: VoiceFillControllerOptions) {
     const live = findLiveFieldToken(focusedFieldId, options.holder);
     if (!live) return;
     setFillFieldFocus(live, options.holder);
-    scrollFillFieldIntoView(live);
+    scrollFillFieldIntoView(live, {
+      bottomInset: FILL_FIELD_VOICE_BOTTOM_INSET,
+      documentInset: true,
+    });
     focusedLabel = resolveDisplayLabel(getSchemas()[focusedFieldId], live, focusedFieldId);
   }
 
@@ -353,7 +359,10 @@ export function createVoiceFillController(options: VoiceFillControllerOptions) {
     interimTranscript = '';
     syncFocusedMeta(fieldId, live);
     setFillFieldFocus(live, options.holder);
-    scrollFillFieldIntoView(live);
+    scrollFillFieldIntoView(live, {
+      bottomInset: FILL_FIELD_VOICE_BOTTOM_INSET,
+      documentInset: true,
+    });
     phase = 'listeningAnswer';
     statusMessage = suspended
       ? `Paused on: ${focusedLabel}. Resume when ready.`
@@ -528,6 +537,81 @@ export function createVoiceFillController(options: VoiceFillControllerOptions) {
     commitValue(focusedFieldId, result.value, result.display);
   }
 
+  function handleVoiceCommand(command: 'next' | 'previous' | 'clear'): boolean {
+    const schemas = getSchemas();
+
+    if (command === 'clear') {
+      if (!focusedFieldId) {
+        statusMessage = 'No field selected to clear. Say or click a field.';
+        phase = 'listeningNavigate';
+        emit();
+        return true;
+      }
+      const schema = schemas[focusedFieldId];
+      const multi = isMultiValueField(schema);
+      const emptyValue = multi ? [] : '';
+      const result = setFillFieldValue({
+        holder: options.holder,
+        fieldId: focusedFieldId,
+        value: emptyValue,
+        getFieldSchemas: schemas,
+        getRegistry: options.getRegistry,
+        fieldValueStyle: options.fieldValueStyle,
+        onUpdate: options.onUpdateField,
+        advance: false,
+      });
+      if (!result.ok) {
+        statusMessage = 'Could not clear field.';
+        emit();
+        return true;
+      }
+      transcript = '';
+      interimTranscript = '';
+      lastResult = null;
+      syncFocusedMeta(focusedFieldId, result.token);
+      phase = 'listeningAnswer';
+      statusMessage = `Cleared: ${focusedLabel || focusedFieldId}`;
+      emit();
+      void Promise.resolve(options.onAfterCommit?.()).catch(() => {});
+      return true;
+    }
+
+    const direction = command === 'next' ? 1 : -1;
+    const previousId = focusedFieldId;
+    // Ensure canvas focus matches voice focus so moveFillFieldFocus has a start point.
+    if (focusedFieldId) {
+      const live = findLiveFieldToken(focusedFieldId, options.holder);
+      if (live) setFillFieldFocus(live, options.holder);
+    }
+    const moved = moveFillFieldFocus(options.holder, direction as 1 | -1, schemas);
+    if (!moved?.dataset?.fieldId) {
+      statusMessage =
+        command === 'next'
+          ? 'No fields to fill.'
+          : 'No previous field.';
+      emit();
+      return true;
+    }
+    const nextId = String(moved.dataset.fieldId);
+    if (nextId === previousId) {
+      statusMessage =
+        command === 'next'
+          ? 'Already on the last field.'
+          : 'Already on the first field.';
+      syncFocusedMeta(nextId, moved);
+      phase = 'listeningAnswer';
+      emit();
+      return true;
+    }
+    focusField(nextId, moved);
+    statusMessage =
+      command === 'next'
+        ? `Next: ${focusedLabel}`
+        : `Previous: ${focusedLabel}`;
+    emit();
+    return true;
+  }
+
   function onSpeechResult(result: { transcript: string; isFinal: boolean }) {
     if (!open || suspended) return;
     const text = String(result.transcript || '').trim();
@@ -539,6 +623,13 @@ export function createVoiceFillController(options: VoiceFillControllerOptions) {
     }
     interimTranscript = '';
     transcript = text;
+
+    const command = resolveVoiceCommand(text, { lang });
+    if (command) {
+      handleVoiceCommand(command);
+      return;
+    }
+
     if (phase === 'listeningAnswer' && focusedFieldId) {
       handleAnswerTranscript(text);
       return;

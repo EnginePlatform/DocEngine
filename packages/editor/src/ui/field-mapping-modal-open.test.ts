@@ -69,4 +69,80 @@ describe('field mapping modal open/close', () => {
     );
     assert.equal(overlay.hidden, true);
   });
+
+  it('Expand all fetches lazy related stubs then search finds nested fields', async () => {
+    installDom();
+
+    const modal = createFieldMappingModal({
+      getTemplate: () => ({
+        blocks: [
+          {
+            type: 'documentSection',
+            data: {
+              name: 'Note',
+              label: 'Note',
+              segments: [{ type: 'text', content: 'Hi' }],
+              fieldValues: {},
+            },
+          },
+        ],
+        fieldSchemas: {},
+      }),
+    });
+
+    const expandedPaths: string[] = [];
+    const openPromise = modal.open({
+      spec: {
+        kind: 'fieldMapping',
+        version: 1,
+        rules: [],
+        sourceSample: {
+          Name: 'Encounter',
+          Patient: { __lazy: true, __kind: 'parent', _: 'Expand to load fields' },
+        },
+      },
+      onExpandSourcePath: async (path: string) => {
+        expandedPaths.push(path);
+        if (path === 'Patient' || path.endsWith('.Patient')) {
+          return { Name: 'Alex', PersonBirthdate: '1990-01-15' };
+        }
+        return { Id: 'x' };
+      },
+    });
+
+    const overlay = document.querySelector('.modal-overlay--field-mapping') as HTMLElement;
+    assert.ok(overlay);
+
+    const tree = overlay.querySelector('[data-role="source-tree"]') as HTMLElement;
+    assert.ok(tree.textContent?.includes('Patient'));
+    assert.equal(tree.textContent?.includes('PersonBirthdate'), false);
+
+    const expandAll = overlay.querySelector(
+      '[data-role="source-expand-all"]',
+    ) as HTMLInputElement;
+    expandAll.checked = true;
+    expandAll.dispatchEvent(new Event('change', { bubbles: true }));
+
+    await new Promise((r) => setTimeout(r, 30));
+
+    assert.ok(expandedPaths.some((p) => p === 'Patient' || p.endsWith('Patient')));
+    assert.ok(tree.textContent?.includes('PersonBirthdate'));
+
+    const search = overlay.querySelector('[data-role="source-search"]') as HTMLInputElement;
+    search.value = 'PersonBirthdate';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+
+    const birthNode = [...tree.querySelectorAll('.field-mapping-schema__node')].find((node) =>
+      (node.textContent ?? '').includes('PersonBirthdate'),
+    ) as HTMLElement | undefined;
+    assert.ok(birthNode);
+    assert.equal(birthNode.hidden, false);
+
+    const cancelBtn = overlay.querySelector('[data-action="cancel"]') as HTMLButtonElement;
+    cancelBtn.click();
+    await assert.rejects(
+      openPromise,
+      (err: any) => err?.message === 'cancelled' || err?.name === 'AbortError',
+    );
+  });
 });

@@ -39,7 +39,11 @@ export function createIntegerModal({ parent = null }: { parent?: HTMLElement | n
           error.textContent = `Enter a number from ${currentMin} to ${currentMax}.`;
           error.hidden = false;
         }
-        input?.focus();
+        try {
+          input?.focus({ preventScroll: true });
+        } catch {
+          input?.focus();
+        }
         return null;
       }
       return result;

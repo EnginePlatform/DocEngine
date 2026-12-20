@@ -31,6 +31,72 @@ private class DocEngineObjectDescribeControllerTest {
   }
 
   @IsTest
+  static void listSourceObjectsIncludesCaseAsPreferred() {
+    List<DocEngineObjectDescribeController.ObjectOption> opts = DocEngineObjectDescribeController.listSourceObjects(
+      ''
+    );
+    Boolean foundCase = false;
+    for (DocEngineObjectDescribeController.ObjectOption o : opts) {
+      if (o.value == 'Case') {
+        foundCase = true;
+        break;
+      }
+    }
+    System.assert(foundCase, 'Expected Case (preferred standard) in source object list');
+  }
+
+  @IsTest
+  static void listSourceObjectsIncludesClinicalEncounterWhenPresent() {
+    if (Schema.getGlobalDescribe().get('ClinicalEncounter') == null) {
+      return;
+    }
+    Schema.DescribeSObjectResult d = Schema.getGlobalDescribe()
+      .get('ClinicalEncounter')
+      .getDescribe();
+    if (!d.isAccessible() || !d.isQueryable()) {
+      return;
+    }
+
+    List<DocEngineObjectDescribeController.ObjectOption> blank = DocEngineObjectDescribeController.listSourceObjects(
+      ''
+    );
+    Boolean foundBlank = false;
+    for (DocEngineObjectDescribeController.ObjectOption o : blank) {
+      if (o.value == 'ClinicalEncounter') {
+        foundBlank = true;
+        break;
+      }
+    }
+    System.assert(
+      foundBlank,
+      'ClinicalEncounter must appear in default Data Source list when present in the org'
+    );
+
+    List<DocEngineObjectDescribeController.ObjectOption> searched = DocEngineObjectDescribeController.listSourceObjects(
+      'ClinicalEncounter'
+    );
+    Boolean foundSearch = false;
+    for (DocEngineObjectDescribeController.ObjectOption o : searched) {
+      if (o.value == 'ClinicalEncounter') {
+        foundSearch = true;
+        break;
+      }
+    }
+    System.assert(foundSearch, 'ClinicalEncounter must match API-name search');
+  }
+
+  @IsTest
+  static void listSourceObjectsRespectsMaxCap() {
+    List<DocEngineObjectDescribeController.ObjectOption> opts = DocEngineObjectDescribeController.listSourceObjects(
+      ''
+    );
+    System.assert(
+      opts.size() <= DocEngineObjectDescribeController.MAX_SOURCE_OBJECTS,
+      'Default list must not exceed MAX_SOURCE_OBJECTS'
+    );
+  }
+
+  @IsTest
   static void buildSourceSampleJsonForAccount() {
     Test.startTest();
     String json = DocEngineObjectDescribeController.buildSourceSampleJson('Account');

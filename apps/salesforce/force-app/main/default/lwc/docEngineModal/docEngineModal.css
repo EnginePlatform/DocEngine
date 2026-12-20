@@ -1,14 +1,28 @@
+/* Light-DOM body: fills the dialog between header and footer. No outer scroll. */
+.modal-body {
+  flex: 1 1 0;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden !important;
+  display: flex;
+  flex-direction: column;
+  padding: 0.5rem 1rem 0;
+  box-sizing: border-box;
+}
+
 .doc-shell {
+  --doc-voice-gap: 12px;
+  --doc-voice-width: 300px;
   position: relative;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
   width: 100%;
+  flex: 1 1 0;
   min-height: 0;
-  /* Leave room for LightningModal header + footer + chrome */
-  height: calc(100vh - 20rem);
-  max-height: calc(100vh - 20rem);
-  overflow: hidden; /* no outer scroll — only .editor-root scrolls */
+  height: auto;
+  max-height: 100%;
+  overflow: hidden;
 }
 
 /* Preview-only: keep editor mounted (for .preview()) but never show fill chrome. */
@@ -40,6 +54,22 @@
 .doc-shell.doc-shell--fill-page {
   max-width: min(100%, calc(var(--doc-page-width, 231mm) + 4rem));
   margin-inline: auto;
+}
+
+/* Voice open: shell can use full modal width for the gutter, but keep
+ * Voice / Preview on the same page-width row as when the panel is closed. */
+.doc-shell.doc-shell--fill-page:has(.fill-workspace--voice-open),
+.doc-shell.doc-shell--fill-page:has(.voice-fill-host:not([hidden])) {
+  max-width: 100%;
+  margin-inline: 0;
+}
+
+.doc-shell.doc-shell--fill-page .chrome-row,
+.doc-shell.doc-shell--fill-page .scenario-row {
+  width: 100%;
+  max-width: min(100%, calc(var(--doc-page-width, 231mm) + 4rem));
+  margin-inline: auto;
+  box-sizing: border-box;
 }
 
 .doc-shell .editor-root.editor-holder--fill-page {
@@ -76,7 +106,6 @@
   min-height: 4rem;
 }
 
-/* Format panel / Preview — pinned above the document; scenario toggle shares the row */
 .chrome-row {
   flex: 0 0 auto;
   display: flex;
@@ -84,6 +113,11 @@
   align-items: center;
   gap: 0.5rem 1rem;
   padding-bottom: 0.25rem;
+  /* Stay visible if the modal body ever scrolls. */
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: var(--lwc-colorBackgroundAlt, #fff);
 }
 
 .chrome-row__editor {
@@ -124,10 +158,6 @@
   min-width: 10rem;
 }
 
-/*
- * SLDS resets ul/ol to list-style: none. Restore markers for fill + preview
- * (rich-text HTML field values and section lists).
- */
 .doc-shell .document-section__body ul,
 .doc-shell .preview-document ul,
 .doc-shell .field-token--html ul,
@@ -146,7 +176,6 @@
   margin: 0.25em 0;
 }
 
-/* Full-width HTML values so center/right align against the page, not shrink-wrap. */
 .doc-shell .field-token--html:has(div, ul, ol, h1, h2, h3, p, br) {
   display: block !important;
   width: 100% !important;
@@ -159,12 +188,86 @@
   width: 100% !important;
 }
 
-/* Document body — sole vertical scroller */
+/*
+ * Editor area. Voice = absolute overlay in the right gutter.
+ * Its height is the full editor area (top + bottom gap only) = the visible
+ * dialog viewport, NOT the template page and NOT its own content.
+ */
+.fill-workspace {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
 .editor-root {
-  flex: 1 1 auto;
+  flex: 1 1 0;
+  width: 100%;
+  min-width: 0;
   min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
+}
+
+.voice-fill-rail,
+.voice-fill-host {
+  position: absolute !important;
+  top: var(--doc-voice-gap, 12px) !important;
+  right: var(--doc-voice-gap, 12px) !important;
+  bottom: var(--doc-voice-gap, 12px) !important;
+  left: auto !important;
+  z-index: 20;
+  display: flex !important;
+  flex-direction: column !important;
+  width: min(var(--doc-voice-width, 300px), calc(100% - (2 * var(--doc-voice-gap, 12px)))) !important;
+  max-width: var(--doc-voice-width, 300px) !important;
+  /* top + bottom define the height; NO content/max-height cap */
+  height: auto !important;
+  max-height: none !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+  margin: 0 !important;
+  border: 1px solid var(--lwc-colorBorder, #c9c9c9);
+  border-radius: 8px;
+  background: var(--lwc-colorBackgroundAlt, #fff);
+  box-shadow: 0 8px 28px rgb(15 23 42 / 0.18);
+}
+
+.voice-fill-rail.is-voice-fill-hidden,
+.voice-fill-rail[hidden],
+.voice-fill-host.is-voice-fill-hidden,
+.voice-fill-host[hidden] {
+  display: none !important;
+}
+
+/* Panel fills host; body scrolls; footer (Pause) pinned to the bottom */
+.voice-fill-rail > .voice-fill-panel,
+.voice-fill-host > .voice-fill-panel {
+  flex: 1 1 auto !important;
+  height: 100% !important;
+  max-height: 100% !important;
+  min-height: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+}
+
+.voice-fill-rail .voice-fill-panel__body,
+.voice-fill-host .voice-fill-panel__body {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+}
+
+.voice-fill-rail .voice-fill-panel__footer,
+.voice-fill-host .voice-fill-panel__footer {
+  flex: 0 0 auto !important;
+  margin-top: auto !important;
 }
 
 .footer-row {

@@ -96,10 +96,18 @@
         </template>
 
         <div lwc:dom="manual" class="doc-editor-host__sticky sticky-chrome"></div>
-        <div
-          lwc:dom="manual"
-          class="doc-editor-root doc-editor-host doc-editor-host__surface editor-root"
-        ></div>
+        <div class="fill-workspace">
+          <div
+            lwc:dom="manual"
+            class="doc-editor-root doc-editor-host doc-editor-host__surface editor-root"
+          ></div>
+          <aside
+            lwc:dom="manual"
+            class="voice-fill-rail voice-fill-host is-voice-fill-hidden"
+            hidden
+            aria-label="Voice fill"
+          ></aside>
+        </div>
       </template>
 
       <template if:true={statusMessage}>

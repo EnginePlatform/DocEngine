@@ -565,6 +565,509 @@ export function createEditor(options: any = {}) {
   let voiceFillController: ReturnType<typeof createVoiceFillController> | null = null;
   let voiceFillPanelApi: ReturnType<typeof createVoiceFillPanel> | null = null;
   let voiceFillHost: HTMLElement | null = null;
+  let voiceFillDialogRo: ResizeObserver | null = null;
+  let voiceFillDialogUnbind: (() => void) | null = null;
+  let voiceFillDragUnbind: (() => void) | null = null;
+  let voiceFillResizeUnbind: (() => void) | null = null;
+  let voiceFillUserPos: { left: number; top: number } | null = null;
+  let voiceFillUserSize: { width: number; height: number } | null = null;
+  const VOICE_FILL_GAP = 12;
+  const VOICE_FILL_GAP_RIGHT = 12;
+  const VOICE_FILL_GAP_BOTTOM = 4;
+  const VOICE_FILL_WIDTH = 300;
+  const VOICE_FILL_MIN_WIDTH = 240;
+  const VOICE_FILL_MIN_HEIGHT = 280;
+  const VOICE_FILL_DRAG_MARGIN = 8;
+
+  function clearVoiceFillHostInlineLayout() {
+    if (!voiceFillHost) return;
+    voiceFillHost.style.cssText = '';
+    const panel = voiceFillHost.querySelector('.voice-fill-panel') as HTMLElement | null;
+    if (panel) panel.style.cssText = '';
+    const body = voiceFillHost.querySelector('.voice-fill-panel__body') as HTMLElement | null;
+    if (body) body.style.cssText = '';
+    const footer = voiceFillHost.querySelector('.voice-fill-panel__footer') as HTMLElement | null;
+    if (footer) footer.style.cssText = '';
+  }
+
+  function ensureVoiceFillHostCss() {
+    if (!voiceFillHost || voiceFillHost.querySelector('style[data-voice-fill-layout]')) return;
+    const style = document.createElement('style');
+    style.setAttribute('data-voice-fill-layout', '1');
+    style.textContent = `
+      .voice-fill-panel {
+        display: flex !important;
+        flex-direction: column !important;
+        height: 100% !important;
+        max-height: 100% !important;
+        min-height: 0 !important;
+        overflow: hidden !important;
+      }
+      .voice-fill-panel__header { flex: 0 0 auto !important; }
+      .voice-fill-panel__body {
+        flex: 1 1 0 !important;
+        min-height: 0 !important;
+        overflow: hidden !important;
+        display: flex !important;
+        flex-direction: column !important;
+      }
+      .voice-fill-panel__options {
+        flex: 1 1 0 !important;
+        min-height: 0 !important;
+      }
+      .voice-fill-panel__option-list {
+        flex: 1 1 0 !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        overflow: auto !important;
+      }
+      .voice-fill-panel__footer {
+        flex: 0 0 auto !important;
+        margin-top: auto !important;
+      }
+    `;
+    voiceFillHost.prepend(style);
+  }
+
+  /** Walk light + shadow ancestors for Lightning modal chrome. */
+  function findAncestor(start: Element, match: (el: Element) => boolean): Element | null {
+    let node: Element | null = start;
+    while (node) {
+      if (match(node)) return node;
+      const next = node.parentElement;
+      if (next) {
+        node = next;
+        continue;
+      }
+      const root = node.getRootNode();
+      node = root instanceof ShadowRoot ? (root.host as Element) : null;
+    }
+    return null;
+  }
+
+  function findModalFooter(host: HTMLElement): HTMLElement | null {
+    // Footer lives in the same shadow root as the voice host (works whether the
+    // modal body is a <lightning-modal-body> or a plain div we own).
+    const hostRoot = host.getRootNode();
+    if (hostRoot instanceof ShadowRoot || hostRoot instanceof Document) {
+      const scoped = hostRoot.querySelector('lightning-modal-footer, .slds-modal__footer');
+      if (scoped instanceof HTMLElement) return scoped;
+    }
+    const body = host.closest('lightning-modal-body');
+    if (body) {
+      const root = body.getRootNode();
+      const scoped =
+        root instanceof ShadowRoot || root instanceof Document
+          ? root.querySelector('lightning-modal-footer, .slds-modal__footer')
+          : null;
+      if (scoped instanceof HTMLElement) return scoped;
+    }
+    const tagged = findAncestor(
+      host,
+      (el) => el.tagName === 'LIGHTNING-MODAL-FOOTER' || el.classList.contains('slds-modal__footer'),
+    );
+    if (tagged instanceof HTMLElement) return tagged;
+    const global = document.querySelector('lightning-modal-footer, .slds-modal__footer');
+    return global instanceof HTMLElement ? global : null;
+  }
+
+  function voiceFillIsInModal(host: HTMLElement): boolean {
+    return !!findAncestor(
+      host,
+      (el) =>
+        el.tagName === 'LIGHTNING-MODAL' ||
+        el.tagName === 'LIGHTNING-MODAL-BODY' ||
+        el.classList.contains('slds-modal') ||
+        el.classList.contains('slds-modal__container'),
+    );
+  }
+
+  function voiceFillScope(host: HTMLElement): HTMLElement | null {
+    return (
+      (host.closest('.fill-workspace') as HTMLElement | null) ||
+      (host.closest('.voice-fill-layout') as HTMLElement | null) ||
+      host.parentElement
+    );
+  }
+
+  /** Painted page sheet, so a full-page Voice card can sit beside the canvas. */
+  function findVoiceCanvas(host: HTMLElement): HTMLElement | null {
+    const scope = voiceFillScope(host);
+    if (!scope) return null;
+    const page =
+      scope.querySelector('.editor-holder--fill-page .codex-editor') ||
+      scope.querySelector('.codex-editor') ||
+      scope.querySelector('.doc-editor-root, .editor-root, .editor-holder');
+    return page instanceof HTMLElement ? page : null;
+  }
+
+  function findVoiceCanvasHolder(host: HTMLElement): HTMLElement | null {
+    const scope = voiceFillScope(host);
+    if (!scope) return null;
+    const holder = scope.querySelector('.doc-editor-root, .editor-root, .editor-holder, .doc-editor-host');
+    return holder instanceof HTMLElement ? holder : findVoiceCanvas(host);
+  }
+
+  function clearVoiceCanvasShift(host: HTMLElement | null) {
+    const holder = host ? findVoiceCanvasHolder(host) : null;
+    if (holder) holder.style.transform = '';
+  }
+
+  /** Slide the page left when the canvas and Voice card cannot share the viewport. */
+  function shiftVoiceCanvasForPanel(host: HTMLElement) {
+    const holder = findVoiceCanvasHolder(host);
+    const canvas = findVoiceCanvas(host);
+    if (!holder || !canvas || voiceFillIsInModal(host)) {
+      if (holder) holder.style.transform = '';
+      return;
+    }
+    holder.style.transform = '';
+    const canvasRect = canvas.getBoundingClientRect();
+    const holderRect = holder.getBoundingClientRect();
+    const contentRight = Math.max(canvasRect.right, holderRect.right);
+    const neededRight = contentRight + VOICE_FILL_GAP + VOICE_FILL_WIDTH + VOICE_FILL_GAP_RIGHT;
+    const overflow = neededRight - window.innerWidth;
+    const maxShift = Math.max(0, Math.min(canvasRect.left, holderRect.left) - VOICE_FILL_GAP);
+    const shift = Math.min(Math.max(0, overflow), maxShift);
+    if (shift > 0.5) {
+      holder.style.transform = `translateX(${-Math.round(shift)}px)`;
+    }
+  }
+
+  function findVoiceActionsBar(host: HTMLElement): HTMLElement | null {
+    const root = host.getRootNode();
+    if (root instanceof ShadowRoot || root instanceof Document) {
+      const scoped = root.querySelector('.doc-actions, .document-actions');
+      if (scoped instanceof HTMLElement) return scoped;
+    }
+    const global = document.querySelector('.doc-actions, .document-actions');
+    return global instanceof HTMLElement ? global : null;
+  }
+
+  function clampVoiceFillSize(width: number, height: number) {
+    const maxWidth = Math.max(VOICE_FILL_MIN_WIDTH, window.innerWidth - VOICE_FILL_DRAG_MARGIN * 2);
+    const maxHeight = Math.max(VOICE_FILL_MIN_HEIGHT, window.innerHeight - VOICE_FILL_DRAG_MARGIN * 2);
+    return {
+      width: Math.round(Math.min(maxWidth, Math.max(VOICE_FILL_MIN_WIDTH, width))),
+      height: Math.round(Math.min(maxHeight, Math.max(VOICE_FILL_MIN_HEIGHT, height))),
+    };
+  }
+
+  function clampVoiceFillPosition(left: number, top: number, width: number, height: number) {
+    const margin = VOICE_FILL_DRAG_MARGIN;
+    const maxLeft = Math.max(margin, window.innerWidth - width - margin);
+    const visibleHeight = Math.min(height, Math.max(160, window.innerHeight - margin * 2));
+    const maxTop = Math.max(margin, window.innerHeight - visibleHeight - margin);
+    return {
+      left: Math.round(Math.min(maxLeft, Math.max(margin, left))),
+      top: Math.round(Math.min(maxTop, Math.max(margin, top))),
+    };
+  }
+
+  function findModalWindow(host: HTMLElement): HTMLElement | null {
+    const walked = findAncestor(
+      host,
+      (el) =>
+        el.classList.contains('slds-modal__container') ||
+        el.classList.contains('slds-modal'),
+    );
+    if (walked instanceof HTMLElement) return walked;
+    const body = host.closest('lightning-modal-body');
+    if (body instanceof HTMLElement) {
+      const root = body.getRootNode();
+      if (root instanceof ShadowRoot || root instanceof Document) {
+        const scoped = root.querySelector('.slds-modal__container, .slds-modal');
+        if (scoped instanceof HTMLElement) return scoped;
+      }
+      return body;
+    }
+    const global = document.querySelector('.slds-modal__container, .slds-modal.slds-fade-in-open');
+    return global instanceof HTMLElement ? global : null;
+  }
+
+  /**
+   * Modal: pin to the dialog's right edge.
+   * Full page: sit just to the right of the document canvas.
+   * Height = form area minus gaps.
+   */
+  function getVoiceDialogBox(host: HTMLElement) {
+    const workspace =
+      (host.closest('.fill-workspace') as HTMLElement | null) ||
+      (host.closest('.doc-shell') as HTMLElement | null) ||
+      host.parentElement;
+    const wr = workspace?.getBoundingClientRect();
+    const modal = findModalWindow(host);
+    const mr = modal?.getBoundingClientRect();
+    const top0 = wr && wr.height > 40 ? wr.top : mr && mr.height > 40 ? mr.top : 96;
+    const rightEdge =
+      mr && mr.width > 80 ? mr.right : wr && wr.width > 40 ? wr.right : window.innerWidth;
+
+    let bottomLimit = window.innerHeight - 80;
+    const footer = findModalFooter(host);
+    if (footer) {
+      const fr = footer.getBoundingClientRect();
+      if (fr.height >= 24 && fr.top > top0 + 80) {
+        bottomLimit = fr.top;
+      }
+    } else if (mr && mr.height > 80) {
+      bottomLimit = mr.bottom;
+    }
+
+    const inModal = voiceFillIsInModal(host);
+    let top = Math.round(top0 + VOICE_FILL_GAP);
+    let height: number;
+    if (!inModal) {
+      // Full page: maximum viewport height. Scroll must not shrink or grow the card.
+      const actions = findVoiceActionsBar(host);
+      const actionsRect = actions?.getBoundingClientRect();
+      top =
+        actionsRect && actionsRect.height > 0 && actionsRect.bottom > 8 && actionsRect.top < 140
+          ? Math.round(actionsRect.bottom + 8)
+          : VOICE_FILL_DRAG_MARGIN;
+      height = Math.max(
+        VOICE_FILL_MIN_HEIGHT,
+        window.innerHeight - top - VOICE_FILL_GAP_RIGHT,
+      );
+    } else {
+      const bottom = Math.round(bottomLimit - VOICE_FILL_GAP_BOTTOM);
+      height = Math.max(200, bottom - top);
+    }
+
+    const width = VOICE_FILL_WIDTH;
+    let left: number;
+    const canvas = findVoiceCanvas(host);
+    const holder = findVoiceCanvasHolder(host);
+    const canvasRect = canvas?.getBoundingClientRect();
+    const holderRect = holder?.getBoundingClientRect();
+    if (!inModal && canvasRect && canvasRect.width > 80) {
+      const contentRight = Math.max(canvasRect.right, holderRect?.right ?? canvasRect.right);
+      left = Math.round(contentRight + VOICE_FILL_GAP);
+      const maxLeft = window.innerWidth - width - VOICE_FILL_GAP_RIGHT;
+      if (left > maxLeft) left = Math.max(VOICE_FILL_GAP_RIGHT, maxLeft);
+    } else {
+      const right = Math.round(
+        Math.max(VOICE_FILL_GAP_RIGHT, window.innerWidth - rightEdge + VOICE_FILL_GAP_RIGHT),
+      );
+      left = Math.round(window.innerWidth - right - width);
+    }
+
+    const clamped = clampVoiceFillPosition(left, top, width, height);
+    return {
+      top: clamped.top,
+      left: clamped.left,
+      height,
+      width,
+    };
+  }
+
+  /**
+   * Size the Voice card to the visible dialog window, with a small gap.
+   * Never the template page, never the panel's own content.
+   */
+  function syncVoiceFillHostToDialog() {
+    if (!voiceFillHost || useDesignPanels) return;
+    if (voiceFillHost.hidden) {
+      voiceFillUserPos = null;
+      voiceFillUserSize = null;
+      clearVoiceCanvasShift(voiceFillHost);
+      clearVoiceFillHostInlineLayout();
+      return;
+    }
+    ensureVoiceFillHostCss();
+    bindVoiceFillDrag();
+    bindVoiceFillResize();
+    if (!voiceFillUserPos) shiftVoiceCanvasForPanel(voiceFillHost);
+    let box;
+    try {
+      box = getVoiceDialogBox(voiceFillHost);
+    } catch {
+      return;
+    }
+
+    const size = voiceFillUserSize
+      ? clampVoiceFillSize(voiceFillUserSize.width, voiceFillUserSize.height)
+      : { width: box.width, height: box.height };
+    if (voiceFillUserSize) voiceFillUserSize = size;
+
+    let left = box.left;
+    let top = box.top;
+    if (voiceFillUserPos) {
+      const kept = clampVoiceFillPosition(
+        voiceFillUserPos.left,
+        voiceFillUserPos.top,
+        size.width,
+        size.height,
+      );
+      voiceFillUserPos = kept;
+      left = kept.left;
+      top = kept.top;
+    } else {
+      const kept = clampVoiceFillPosition(left, top, size.width, size.height);
+      left = kept.left;
+      top = kept.top;
+    }
+
+    const s = voiceFillHost.style;
+    s.setProperty('position', 'fixed', 'important');
+    s.setProperty('top', `${top}px`, 'important');
+    s.setProperty('left', `${left}px`, 'important');
+    s.setProperty('right', 'auto', 'important');
+    s.setProperty('bottom', 'auto', 'important');
+    s.setProperty('width', `${size.width}px`, 'important');
+    s.setProperty('height', `${size.height}px`, 'important');
+    s.setProperty('max-height', `${size.height}px`, 'important');
+    s.setProperty('min-height', `${size.height}px`, 'important');
+    s.setProperty('overflow', 'hidden', 'important');
+    s.setProperty('display', 'flex', 'important');
+    s.setProperty('flex-direction', 'column', 'important');
+    s.setProperty('box-sizing', 'border-box', 'important');
+    s.setProperty('z-index', '9000', 'important');
+  }
+
+  function bindVoiceFillDrag() {
+    if (!voiceFillHost || voiceFillDragUnbind) return;
+    const host = voiceFillHost;
+    const header = host.querySelector('.voice-fill-panel__header') as HTMLElement | null;
+    if (!header) return;
+    header.classList.add('voice-fill-panel__header--drag');
+    header.title = 'Drag to move';
+
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.button !== 0 || host.hidden) return;
+      const target = event.target as Element | null;
+      if (target?.closest('button, select, input, textarea, a, label')) return;
+      event.preventDefault();
+      const rect = host.getBoundingClientRect();
+      const startX = event.clientX;
+      const startY = event.clientY;
+      const originLeft = rect.left;
+      const originTop = rect.top;
+      const width = rect.width || VOICE_FILL_WIDTH;
+      const height = rect.height || 200;
+      host.classList.add('is-voice-fill-dragging');
+
+      const onPointerMove = (moveEvent: PointerEvent) => {
+        const next = clampVoiceFillPosition(
+          originLeft + moveEvent.clientX - startX,
+          originTop + moveEvent.clientY - startY,
+          width,
+          height,
+        );
+        voiceFillUserPos = next;
+        host.style.setProperty('left', `${next.left}px`, 'important');
+        host.style.setProperty('top', `${next.top}px`, 'important');
+        host.style.setProperty('right', 'auto', 'important');
+      };
+      const onPointerUp = () => {
+        host.classList.remove('is-voice-fill-dragging');
+        window.removeEventListener('pointermove', onPointerMove);
+        window.removeEventListener('pointerup', onPointerUp);
+        window.removeEventListener('pointercancel', onPointerUp);
+      };
+      window.addEventListener('pointermove', onPointerMove);
+      window.addEventListener('pointerup', onPointerUp);
+      window.addEventListener('pointercancel', onPointerUp);
+    };
+
+    header.addEventListener('pointerdown', onPointerDown);
+    voiceFillDragUnbind = () => {
+      header.removeEventListener('pointerdown', onPointerDown);
+      header.classList.remove('voice-fill-panel__header--drag');
+      host.classList.remove('is-voice-fill-dragging');
+    };
+  }
+
+  function bindVoiceFillResize() {
+    if (!voiceFillHost || voiceFillResizeUnbind) return;
+    const host = voiceFillHost;
+    let handle = host.querySelector('.voice-fill-resize') as HTMLElement | null;
+    if (!handle) {
+      handle = document.createElement('div');
+      handle.className = 'voice-fill-resize';
+      handle.title = 'Resize voice fill';
+      handle.setAttribute('aria-hidden', 'true');
+      host.appendChild(handle);
+    }
+
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.button !== 0 || host.hidden) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const rect = host.getBoundingClientRect();
+      const startX = event.clientX;
+      const startY = event.clientY;
+      const originWidth = rect.width;
+      const originHeight = rect.height;
+      const originLeft = rect.left;
+      const originTop = rect.top;
+      voiceFillUserPos = { left: Math.round(originLeft), top: Math.round(originTop) };
+      host.classList.add('is-voice-fill-resizing');
+
+      const onPointerMove = (moveEvent: PointerEvent) => {
+        const next = clampVoiceFillSize(
+          originWidth + moveEvent.clientX - startX,
+          originHeight + moveEvent.clientY - startY,
+        );
+        voiceFillUserSize = next;
+        host.style.setProperty('width', `${next.width}px`, 'important');
+        host.style.setProperty('height', `${next.height}px`, 'important');
+        host.style.setProperty('max-height', `${next.height}px`, 'important');
+        host.style.setProperty('min-height', `${next.height}px`, 'important');
+      };
+      const onPointerUp = () => {
+        host.classList.remove('is-voice-fill-resizing');
+        window.removeEventListener('pointermove', onPointerMove);
+        window.removeEventListener('pointerup', onPointerUp);
+        window.removeEventListener('pointercancel', onPointerUp);
+      };
+      window.addEventListener('pointermove', onPointerMove);
+      window.addEventListener('pointerup', onPointerUp);
+      window.addEventListener('pointercancel', onPointerUp);
+    };
+
+    handle.addEventListener('pointerdown', onPointerDown);
+    voiceFillResizeUnbind = () => {
+      handle?.removeEventListener('pointerdown', onPointerDown);
+      host.classList.remove('is-voice-fill-resizing');
+    };
+  }
+
+  function bindVoiceFillDialogResize() {
+    voiceFillDialogRo?.disconnect();
+    voiceFillDialogRo = null;
+    voiceFillDialogUnbind?.();
+    voiceFillDialogUnbind = null;
+    voiceFillDragUnbind?.();
+    voiceFillDragUnbind = null;
+    voiceFillResizeUnbind?.();
+    voiceFillResizeUnbind = null;
+    voiceFillUserPos = null;
+    voiceFillUserSize = null;
+    if (!voiceFillHost || useDesignPanels) return;
+
+    const onSync = () => syncVoiceFillHostToDialog();
+    window.addEventListener('resize', onSync);
+    window.addEventListener('scroll', onSync, true);
+
+    if (typeof ResizeObserver !== 'undefined') {
+      voiceFillDialogRo = new ResizeObserver(onSync);
+      const workspace =
+        (voiceFillHost.closest('.fill-workspace') as HTMLElement | null) ||
+        (voiceFillHost.closest('.doc-shell') as HTMLElement | null) ||
+        voiceFillHost.parentElement;
+      if (workspace) voiceFillDialogRo.observe(workspace);
+      const modalBody = findAncestor(
+        voiceFillHost,
+        (el) => el.tagName === 'LIGHTNING-MODAL-BODY' || el.classList.contains('slds-modal__content'),
+      );
+      if (modalBody && modalBody !== workspace) voiceFillDialogRo.observe(modalBody);
+    }
+
+    voiceFillDialogUnbind = () => {
+      window.removeEventListener('resize', onSync);
+      window.removeEventListener('scroll', onSync, true);
+    };
+  }
   /** Set after createDocumentActions — used by syncDesignChromeVisibility. */
   let documentActions: ReturnType<typeof createDocumentActions> | null = null;
   let propertiesPanel: any = null;
@@ -712,6 +1215,7 @@ export function createEditor(options: any = {}) {
     pdfAvailable: options.pdfAvailable,
     embedPdfInIframe: ui.embedPdfInIframe !== false,
     parent: previewModalParent,
+    from: holder,
     onOpenChange: (open: boolean) => {
       options.onPreviewStateChange?.(!!open);
     },
@@ -3284,6 +3788,17 @@ export function createEditor(options: any = {}) {
         syncVoiceFillShellVisibility();
         if (voiceFillHost && !useDesignPanels) {
           voiceFillHost.hidden = !snapshot.open;
+          voiceFillHost.classList.toggle('is-voice-fill-hidden', !snapshot.open);
+          const layout = voiceFillHost.closest?.('.voice-fill-layout');
+          layout?.classList.toggle('voice-fill-layout--open', !!snapshot.open);
+          const shell = voiceFillHost.closest?.('.doc-shell');
+          const workspace =
+            voiceFillHost.closest?.('.fill-workspace') ||
+            shell?.querySelector?.('.fill-workspace') ||
+            layout ||
+            null;
+          workspace?.classList.toggle('fill-workspace--voice-open', !!snapshot.open);
+          syncVoiceFillHostToDialog();
         }
       },
       onAfterCommit: async () => {
@@ -3305,13 +3820,37 @@ export function createEditor(options: any = {}) {
       designShell.rightPanel.appendChild(voiceFillPanelApi.element);
       designShell.rightPanel.setAttribute('aria-label', 'Properties or Voice fill');
     } else {
-      voiceFillHost = document.createElement('aside');
-      voiceFillHost.className = 'voice-fill-host';
-      voiceFillHost.hidden = true;
-      voiceFillHost.appendChild(voiceFillPanelApi.element);
-      const parent = holder.parentElement;
-      if (parent) parent.insertBefore(voiceFillHost, holder.nextSibling);
-      else holder.after(voiceFillHost);
+      const voiceParent = resolveElement(ui.voiceFillParent);
+      if (voiceParent) {
+        // Host-provided rail (SF modal / filler) — beside the document, sized to dialog.
+        voiceFillHost = voiceParent;
+        voiceFillHost.classList.add('voice-fill-host');
+        voiceFillHost.setAttribute('aria-label', 'Voice fill');
+        voiceFillHost.hidden = true;
+        voiceFillHost.classList.add('is-voice-fill-hidden');
+        voiceFillHost.appendChild(voiceFillPanelApi.element);
+        bindVoiceFillDialogResize();
+      } else {
+        // Chrome fallback: side-by-side layout wrapper (demos / non-LWC hosts).
+        voiceFillHost = document.createElement('aside');
+        voiceFillHost.className = 'voice-fill-host';
+        voiceFillHost.hidden = true;
+        voiceFillHost.classList.add('is-voice-fill-hidden');
+        voiceFillHost.setAttribute('aria-label', 'Voice fill');
+        voiceFillHost.appendChild(voiceFillPanelApi.element);
+
+        const parent = holder.parentElement;
+        const layout = document.createElement('div');
+        layout.className = 'voice-fill-layout';
+        if (parent) {
+          parent.insertBefore(layout, holder);
+          layout.appendChild(holder);
+          layout.appendChild(voiceFillHost);
+        } else {
+          holder.after(voiceFillHost);
+        }
+        bindVoiceFillDialogResize();
+      }
     }
 
     documentActions?.setOnVoiceFill(
@@ -4264,6 +4803,17 @@ export function createEditor(options: any = {}) {
       }
       designEditorScroll?.remove();
       designShell?.destroy();
+      voiceFillDialogRo?.disconnect();
+      voiceFillDialogRo = null;
+      voiceFillDialogUnbind?.();
+      voiceFillDialogUnbind = null;
+      voiceFillDragUnbind?.();
+      voiceFillDragUnbind = null;
+      voiceFillResizeUnbind?.();
+      voiceFillResizeUnbind = null;
+      voiceFillUserPos = null;
+      voiceFillUserSize = null;
+      clearVoiceCanvasShift(voiceFillHost);
       voiceFillController?.destroy();
       voiceFillPanelApi?.destroy();
       voiceFillHost?.remove();

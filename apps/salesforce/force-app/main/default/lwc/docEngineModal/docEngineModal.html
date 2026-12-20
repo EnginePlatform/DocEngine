@@ -1,7 +1,9 @@
 <template>
   <lightning-modal-header label={modalHeaderLabel}></lightning-modal-header>
 
-  <lightning-modal-body>
+  <!-- Own the body in light DOM so we can kill the Lightning outer scrollbar
+       (lightning-modal-body keeps overflow:auto inside its shadow). -->
+  <div class="slds-modal__content modal-body" role="document">
     <div class={shellClass}>
       <template if:true={errorMessage}>
         <div class="slds-notify slds-notify_alert slds-theme_error slds-m-bottom_small" role="alert">
@@ -65,15 +67,24 @@
           </template>
         </template>
 
-        <div
-          lwc:dom="manual"
-          class="doc-editor-root doc-editor-host doc-editor-host__surface editor-root"
-        ></div>
+        <div class="fill-workspace">
+          <div
+            lwc:dom="manual"
+            class="doc-editor-root doc-editor-host doc-editor-host__surface editor-root"
+          ></div>
+          <!-- Overlay in the right gutter; height = dialog editor area (top+bottom gap) -->
+          <aside
+            lwc:dom="manual"
+            class="voice-fill-rail voice-fill-host is-voice-fill-hidden"
+            hidden
+            aria-label="Voice fill"
+          ></aside>
+        </div>
       </template>
 
       <c-doc-engine-share-dialog></c-doc-engine-share-dialog>
     </div>
-  </lightning-modal-body>
+  </div>
 
   <template lwc:if={showModalFooter}>
     <lightning-modal-footer>

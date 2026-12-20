@@ -1,0 +1,2589 @@
+{
+  "kind": "template",
+  "version": 2,
+  "time": 1797606214322,
+  "fieldSchemas": {
+    "header_patient_name": {
+      "type": "text",
+      "name": "Patient Name",
+      "label": "Patient"
+    },
+    "header_mrn": {
+      "type": "text",
+      "name": "MRN",
+      "label": "MRN"
+    },
+    "header_date_of_birth": {
+      "type": "text",
+      "name": "Date of Birth",
+      "label": "Birthday"
+    },
+    "header_phone": {
+      "type": "text",
+      "name": "Phone",
+      "label": "Phone"
+    },
+    "header_visit_date": {
+      "type": "text",
+      "name": "Visit Date",
+      "label": "Visited on"
+    },
+    "header_age_at_visit": {
+      "type": "text",
+      "name": "Age at Visit",
+      "label": "Age at visit"
+    },
+    "header_electronically_signed_by": {
+      "type": "text",
+      "name": "Electronically Signed By",
+      "label": "Electronically signed by"
+    },
+    "chiefcomplaint_chief_complaint": {
+      "type": "choice",
+      "name": "Chief Complaint",
+      "label": "CC",
+      "multi": false,
+      "allowManualEdit": true,
+      "defaultValue": "Patient presents today for a maintenance visit and treatment of injuries resulting from a recent auto accident.",
+      "items": [
+        {
+          "id": "cc-mva-maint",
+          "label": "Patient presents today for a maintenance visit and treatment of injuries resulting from a recent auto accident."
+        },
+        {
+          "id": "cc-mva-followup",
+          "label": "Patient presents today for a follow-up visit and treatment of injuries resulting from a recent auto accident."
+        },
+        {
+          "id": "cc-routine-maint",
+          "label": "Patient presents today for a routine chiropractic maintenance visit."
+        }
+      ]
+    },
+    "subjective_upper_back_feeling_of_discomfort": {
+      "type": "list",
+      "name": "Upper Back Feeling of Discomfort",
+      "label": "Feeling of Discomfort",
+      "multi": true,
+      "itemLayout": "inline",
+      "allowManualEdit": true,
+      "defaultValue": [],
+      "commonListId": "painDiscomfort"
+    },
+    "subjective_upper_back_pain_frequency": {
+      "type": "choice",
+      "name": "Upper Back Pain Frequency",
+      "label": "How often does the pain occur",
+      "multi": false,
+      "allowManualEdit": true,
+      "defaultValue": "",
+      "commonListId": "painFrequency"
+    },
+    "subjective_upper_back_change_with_movements": {
+      "type": "choice",
+      "name": "Upper Back Change with Movements",
+      "label": "Change in pain with movements",
+      "multi": false,
+      "allowManualEdit": true,
+      "defaultValue": "",
+      "commonListId": "painMovementChange"
+    },
+    "subjective_upper_pain_reported": {
+      "type": "integer",
+      "label": "Pain reported",
+      "name": "Upper_pain_reported",
+      "required": false,
+      "min": 0,
+      "max": 999,
+      "defaultValue": "",
+      "suffix": "",
+      "displayFormat": "plain",
+      "currencyCode": "EUR",
+      "fractionDigits": ""
+    },
+    "subjective_upper_recent_pain": {
+      "type": "integer",
+      "label": "Recent pain",
+      "name": "Upper_recent_pain",
+      "required": false,
+      "min": 0,
+      "max": 999,
+      "defaultValue": "",
+      "suffix": "",
+      "displayFormat": "plain",
+      "currencyCode": "EUR",
+      "fractionDigits": ""
+    },
+    "subjective_upper_back_time_in_discomfort": {
+      "type": "choice",
+      "name": "Upper Back Time in Discomfort",
+      "label": "Amount of time in discomfort",
+      "multi": false,
+      "allowManualEdit": true,
+      "defaultValue": "",
+      "commonListId": "painTimeInDiscomfort"
+    },
+    "subjective_upper_back_improvement": {
+      "type": "choice",
+      "name": "Upper Back Improvement",
+      "label": "Improvement in pain",
+      "multi": false,
+      "allowManualEdit": true,
+      "defaultValue": "",
+      "commonListId": "painImprovement",
+      "required": false
+    },
+    "subjective_lower_back_feeling_of_discomfort": {
+      "type": "list",
+      "name": "Lower Back Feeling of Discomfort",
+      "label": "Feeling of Discomfort",
+      "multi": true,
+      "itemLayout": "inline",
+      "allowManualEdit": true,
+      "defaultValue": [],
+      "commonListId": "painDiscomfort"
+    },
+    "subjective_lower_back_pain_radiation": {
+      "type": "list",
+      "name": "Lower Back Pain Radiation",
+      "label": "The pain radiates into",
+      "multi": true,
+      "itemLayout": "inline",
+      "allowManualEdit": true,
+      "defaultValue": [],
+      "items": [
+        {
+          "id": "lb-rad-r-si",
+          "label": "the Right sacroiliac joint"
+        },
+        {
+          "id": "lb-rad-l-si",
+          "label": "the Left sacroiliac joint"
+        },
+        {
+          "id": "lb-rad-r-hip",
+          "label": "the Right hip / buttock"
+        },
+        {
+          "id": "lb-rad-l-hip",
+          "label": "the Left hip / buttock"
+        },
+        {
+          "id": "lb-rad-r-leg",
+          "label": "the Right lower extremity"
+        },
+        {
+          "id": "lb-rad-l-leg",
+          "label": "the Left lower extremity"
+        },
+        {
+          "id": "lb-rad-none",
+          "label": "no radiation"
+        }
+      ]
+    },
+    "subjective_lower_back_pain_frequency": {
+      "type": "choice",
+      "name": "Lower Back Pain Frequency",
+      "label": "How often does the pain occur",
+      "multi": false,
+      "allowManualEdit": true,
+      "defaultValue": "",
+      "commonListId": "painFrequency"
+    },
+    "subjective_lower_back_change_with_movements": {
+      "type": "choice",
+      "name": "Lower Back Change with Movements",
+      "label": "Change in pain with movements",
+      "multi": false,
+      "allowManualEdit": true,
+      "defaultValue": "",
+      "commonListId": "painMovementChange"
+    },
+    "subjective_lower_back_pain": {
+      "type": "integer",
+      "label": "Pain reported",
+      "name": "Lower Back Pain",
+      "required": false,
+      "min": 0,
+      "max": 999,
+      "defaultValue": "",
+      "suffix": "",
+      "displayFormat": "plain",
+      "currencyCode": "EUR",
+      "fractionDigits": ""
+    },
+    "subjective_lower_back_pain_at_worst": {
+      "type": "integer",
+      "label": "Recent pain",
+      "name": "Lower Back Pain at Worst",
+      "required": false,
+      "min": 0,
+      "max": 999,
+      "defaultValue": "",
+      "suffix": "",
+      "displayFormat": "plain",
+      "currencyCode": "EUR",
+      "fractionDigits": ""
+    },
+    "subjective_lower_back_time_in_discomfort": {
+      "type": "choice",
+      "name": "Lower Back Time in Discomfort",
+      "label": "Amount of time in discomfort",
+      "multi": false,
+      "allowManualEdit": true,
+      "defaultValue": "",
+      "commonListId": "painTimeInDiscomfort"
+    },
+    "subjective_lower_back_improvement": {
+      "type": "choice",
+      "name": "Lower Back Improvement",
+      "label": "Improvement in pain",
+      "multi": false,
+      "allowManualEdit": true,
+      "defaultValue": "",
+      "commonListId": "painImprovement"
+    },
+    "medicationsallergies_medications": {
+      "type": "text",
+      "name": "Medications",
+      "label": "Medications",
+      "defaultText": ""
+    },
+    "medicationsallergies_allergies": {
+      "type": "choice",
+      "name": "Allergies",
+      "label": "Allergies",
+      "multi": false,
+      "allowManualEdit": true,
+      "defaultValue": "No known allergies",
+      "items": [
+        {
+          "id": "alg-nka",
+          "label": "No known allergies"
+        },
+        {
+          "id": "alg-nkda",
+          "label": "No known drug allergies"
+        },
+        {
+          "id": "alg-other",
+          "label": "See listed allergies"
+        }
+      ]
+    },
+    "objective_posture": {
+      "type": "choice",
+      "name": "Posture",
+      "label": "Posture",
+      "multi": false,
+      "allowManualEdit": true,
+      "defaultValue": "The patient's posture has been deemed to be within normal limits",
+      "items": [
+        {
+          "id": "post-wnl",
+          "label": "The patient's posture has been deemed to be within normal limits"
+        },
+        {
+          "id": "post-fhp",
+          "label": "Anterior head carriage / forward head posture"
+        },
+        {
+          "id": "post-guarded",
+          "label": "Guarded / antalgic posture"
+        }
+      ]
+    },
+    "objective_gait": {
+      "type": "choice",
+      "name": "Gait",
+      "label": "Gait",
+      "multi": false,
+      "allowManualEdit": true,
+      "defaultValue": "",
+      "items": [
+        {
+          "id": "gait-wnl",
+          "label": "The patient's gait is within normal limits"
+        },
+        {
+          "id": "gait-slow-pain",
+          "label": "The patient's gait is slightly slowed, with pain"
+        },
+        {
+          "id": "gait-antalgic",
+          "label": "Antalgic gait"
+        }
+      ],
+      "required": false
+    },
+    "objective_palpation": {
+      "type": "table",
+      "label": "Palpation",
+      "name": "Palpation",
+      "columns": [
+        {
+          "key": "name",
+          "label": "Name",
+          "name": "Name",
+          "width": "33.7%"
+        },
+        {
+          "key": "left",
+          "label": "Left",
+          "name": "Left",
+          "width": "35.7%"
+        },
+        {
+          "key": "right",
+          "label": "Right",
+          "name": "Right",
+          "width": "30.6%"
+        }
+      ],
+      "rows": [
+        {
+          "key": "row1",
+          "label": ""
+        },
+        {
+          "key": "row2",
+          "label": ""
+        },
+        {
+          "key": "row3",
+          "label": ""
+        },
+        {
+          "key": "row4",
+          "label": ""
+        },
+        {
+          "key": "row5",
+          "label": ""
+        },
+        {
+          "key": "row6",
+          "label": ""
+        },
+        {
+          "key": "row7",
+          "label": ""
+        },
+        {
+          "key": "row8",
+          "label": ""
+        }
+      ],
+      "cellType": "list",
+      "showRowLabels": false,
+      "required": false,
+      "cellCommonListId": "palpationFindings"
+    },
+    "objective_palpation_row1_name": {
+      "type": "text",
+      "label": "Name",
+      "name": "Palpation Upper Cervical Name",
+      "readonly": true,
+      "defaultText": "Upper Cervical"
+    },
+    "objective_palpation_row1_left": {
+      "type": "list",
+      "label": "Left",
+      "name": "Left",
+      "multi": true,
+      "itemLayout": "lines",
+      "allowManualEdit": true,
+      "defaultValue": [],
+      "commonListId": "palpationFindings"
+    },
+    "objective_palpation_row1_right": {
+      "type": "list",
+      "label": "Right",
+      "name": "Right",
+      "multi": true,
+      "itemLayout": "lines",
+      "allowManualEdit": true,
+      "defaultValue": [],
+      "itemPrefix": "",
+      "required": false,
+      "commonListId": "palpationFindings"
+    },
+    "objective_palpation_row2_name": {
+      "type": "text",
+      "label": "Name",
+      "name": "Palpation Mid Cervical Name",
+      "readonly": true,
+      "defaultText": "Mid Cervical"
+    },
+    "objective_palpation_row2_left": {
+      "type": "list",
+      "label": "Left",
+      "name": "Left",
+      "multi": true,
+      "itemLayout": "lines",
+      "allowManualEdit": true,
+      "defaultValue": [],
+      "commonListId": "palpationFindings"
+    },
+    "objective_palpation_row2_right": {
+      "type": "list",
+      "label": "Right",
+      "name": "Right",
+      "multi": true,
+      "itemLayout": "lines",
+      "allowManualEdit": true,
+      "defaultValue": [],
+      "commonListId": "palpationFindings"
+    },
+    "objective_palpation_row3_name": {
+      "type": "text",
+      "label": "Name",
+      "name": "Palpation Lower Cervical Name",
+      "readonly": true,
+      "defaultText": "Lower Cervical"
+    },
+    "objective_palpation_row3_left": {
+      "type": "list",
+      "label": "Left",
+      "name": "Left",
+      "multi": true,
+      "itemLayout": "lines",
+      "allowManualEdit": true,
+      "defaultValue": [],
+      "commonListId": "palpationFindings"
+    },
+    "objective_palpation_row3_right": {
+      "type": "list",
+      "label": "Right",
+      "name": "Right",
+      "multi": true,
+      "itemLayout": "lines",
+      "allowManualEdit": true,
+      "defaultValue": [],
+      "commonListId": "palpationFindings"
+    },
+    "objective_palpation_row4_name": {
+      "type": "text",
+      "label": "Name",
+      "name": "Palpation Upper Thoracic Name",
+      "readonly": true,
+      "defaultText": "Upper Thoracic"
+    },
+    "objective_palpation_row4_left": {
+      "type": "list",
+      "label": "Left",
+      "name": "Left",
+      "multi": true,
+      "itemLayout": "lines",
+      "allowManualEdit": true,
+      "defaultValue": [],
+      "commonListId": "palpationFindings"
+    },
+    "objective_palpation_row4_right": {
+      "type": "list",
+      "label": "Right",
+      "name": "Right",
+      "multi": true,
+      "itemLayout": "lines",
+      "allowManualEdit": true,
+      "defaultValue": [],
+      "commonListId": "palpationFindings"
+    },
+    "objective_palpation_row5_name": {
+      "type": "text",
+      "label": "Name",
+      "name": "Palpation Mid Thoracic Name",
+      "readonly": true,
+      "defaultText": "Mid Thoracic"
+    },
+    "objective_palpation_row5_left": {
+      "type": "list",
+      "label": "Left",
+      "name": "Left",
+      "multi": true,
+      "itemLayout": "lines",
+      "allowManualEdit": true,
+      "defaultValue": [],
+      "commonListId": "palpationFindings"
+    },
+    "objective_palpation_row5_right": {
+      "type": "list",
+      "label": "Right",
+      "name": "Right",
+      "multi": true,
+      "itemLayout": "lines",
+      "allowManualEdit": true,
+      "defaultValue": [],
+      "commonListId": "palpationFindings"
+    },
+    "objective_palpation_row6_name": {
+      "type": "text",
+      "label": "Name",
+      "name": "Palpation Lower Thoracic Name",
+      "readonly": true,
+      "defaultText": "Lower Thoracic"
+    },
+    "objective_palpation_row6_left": {
+      "type": "list",
+      "label": "Left",
+      "name": "Left",
+      "multi": true,
+      "itemLayout": "lines",
+      "allowManualEdit": true,
+      "defaultValue": [],
+      "commonListId": "palpationFindings"
+    },
+    "objective_palpation_row6_right": {
+      "type": "list",
+      "label": "Right",
+      "name": "Right",
+      "multi": true,
+      "itemLayout": "lines",
+      "allowManualEdit": true,
+      "defaultValue": [],
+      "commonListId": "palpationFindings"
+    },
+    "objective_palpation_row7_name": {
+      "type": "text",
+      "label": "Name",
+      "name": "Palpation Lumbar Name",
+      "readonly": true,
+      "defaultText": "Lumbar"
+    },
+    "objective_palpation_row7_left": {
+      "type": "list",
+      "label": "Left",
+      "name": "Left",
+      "multi": true,
+      "itemLayout": "lines",
+      "allowManualEdit": true,
+      "defaultValue": [],
+      "commonListId": "palpationFindings"
+    },
+    "objective_palpation_row7_right": {
+      "type": "list",
+      "label": "Right",
+      "name": "Right",
+      "multi": true,
+      "itemLayout": "lines",
+      "allowManualEdit": true,
+      "defaultValue": [],
+      "commonListId": "palpationFindings"
+    },
+    "objective_palpation_row8_name": {
+      "type": "text",
+      "label": "Name",
+      "name": "Palpation Sacroiliac Name",
+      "readonly": true,
+      "defaultText": "Sacroiliac"
+    },
+    "objective_palpation_row8_left": {
+      "type": "list",
+      "label": "Left",
+      "name": "Left",
+      "multi": true,
+      "itemLayout": "lines",
+      "allowManualEdit": true,
+      "defaultValue": [],
+      "commonListId": "palpationFindings"
+    },
+    "objective_palpation_row8_right": {
+      "type": "list",
+      "label": "Right",
+      "name": "Right",
+      "multi": true,
+      "itemLayout": "lines",
+      "allowManualEdit": true,
+      "defaultValue": [],
+      "commonListId": "palpationFindings"
+    },
+    "objective_cervical_rom_pain": {
+      "type": "tree",
+      "name": "Cervical ROM Pain",
+      "label": "Cervical ROM pain movements",
+      "allowManualEdit": true,
+      "defaultValue": [],
+      "commonTreeId": "romPain",
+      "required": false
+    },
+    "objective_thoracic_rom_pain": {
+      "type": "tree",
+      "name": "Thoracic ROM Pain",
+      "label": "Thoracic ROM pain movements",
+      "allowManualEdit": true,
+      "defaultValue": [],
+      "commonTreeId": "romPain"
+    },
+    "objective_lumbar_rom_pain": {
+      "type": "tree",
+      "name": "Lumbar ROM Pain",
+      "label": "Lumbar ROM pain movements",
+      "allowManualEdit": true,
+      "defaultValue": [],
+      "commonTreeId": "romPain"
+    },
+    "assessment_assessment": {
+      "type": "list",
+      "name": "Assessment",
+      "label": "Assessment / ICD-10",
+      "multi": true,
+      "itemLayout": "lines",
+      "allowManualEdit": true,
+      "defaultValue": [],
+      "displayStyle": {
+        "fontWeight": "bold"
+      },
+      "items": [
+        {
+          "id": "dx-s60-931a",
+          "label": "Unspecified superficial injury of right thumb, init encntr (S60.931A/915.8)"
+        },
+        {
+          "id": "dx-m25-511",
+          "label": "Shoulder pain — Pain in right shoulder (M25.511/719.41)"
+        },
+        {
+          "id": "dx-m47-817",
+          "label": "Lumbosacral spondylosis w/o myelopathy or radiculopathy (M47.817/721.3)"
+        },
+        {
+          "id": "dx-s33-5xxa",
+          "label": "Lumbar sprain — Sprain of ligaments of lumbar spine, initial encounter (S33.5XXA/847.2)"
+        },
+        {
+          "id": "dx-g55",
+          "label": "Nerve root and plexus compressions in diseases classified elsewhere (G55/353.8)"
+        },
+        {
+          "id": "dx-m54-6",
+          "label": "Chronic thoracic back pain — Pain in thoracic spine (M54.6/724.1)"
+        },
+        {
+          "id": "dx-m47-812",
+          "label": "Cervical spondylosis w/o myelopathy or radiculopathy (M47.812/721.0)"
+        },
+        {
+          "id": "dx-m53-1",
+          "label": "Cervicobrachialgia — Cervicobrachial syndrome (M53.1/723.3)"
+        },
+        {
+          "id": "dx-m53-0",
+          "label": "Cervicocranial syndrome (M53.0/723.2)"
+        },
+        {
+          "id": "dx-m54-2",
+          "label": "Pain of head and neck region — Cervicalgia (M54.2/723.1)"
+        }
+      ]
+    },
+    "plan_treatment_plan_status": {
+      "type": "choice",
+      "name": "Treatment Plan Status",
+      "label": "Plan",
+      "multi": false,
+      "allowManualEdit": true,
+      "defaultValue": "No change in the initial treatment plan is warranted at this time. The patient will continue with current treatment plan until instructed otherwise.",
+      "items": [
+        {
+          "id": "plan-continue",
+          "label": "No change in the initial treatment plan is warranted at this time. The patient will continue with current treatment plan until instructed otherwise."
+        },
+        {
+          "id": "plan-modify",
+          "label": "Treatment plan modified based on today's clinical findings."
+        },
+        {
+          "id": "plan-reeval",
+          "label": "Patient scheduled for re-evaluation at next visit."
+        }
+      ]
+    },
+    "plan_procedures": {
+      "type": "list",
+      "name": "Procedures",
+      "label": "Procedures",
+      "multi": true,
+      "itemLayout": "lines",
+      "allowManualEdit": true,
+      "defaultValue": [],
+      "commonListId": "procedures",
+      "itemPrefix": "",
+      "required": false
+    },
+    "plan_cmt_areas_treated": {
+      "type": "list",
+      "name": "CMT Areas Treated",
+      "label": "Areas",
+      "multi": true,
+      "itemLayout": "lines",
+      "allowManualEdit": true,
+      "defaultValue": [],
+      "items": [
+        {
+          "id": "cmt-cervical",
+          "label": "cervical spine"
+        },
+        {
+          "id": "cmt-thoracic",
+          "label": "thoracic spine"
+        },
+        {
+          "id": "cmt-lumbar",
+          "label": "lumbar spine"
+        },
+        {
+          "id": "cmt-sacroiliac",
+          "label": "sacroiliac spine"
+        }
+      ],
+      "itemPrefix": "",
+      "required": false
+    },
+    "plan_manual_therapy_target_muscles": {
+      "type": "list",
+      "name": "Manual Therapy Target Muscles",
+      "label": "Target Muscles",
+      "multi": true,
+      "itemLayout": "inline",
+      "allowManualEdit": true,
+      "defaultValue": [],
+      "items": [
+        {
+          "id": "mt-trap",
+          "label": "TRAPEZIUS"
+        },
+        {
+          "id": "mt-splenius",
+          "label": "SPLENIUS CAPITIS"
+        },
+        {
+          "id": "mt-rhomboids",
+          "label": "RHOMBOIDS"
+        },
+        {
+          "id": "mt-levator",
+          "label": "LEVATOR SCAPULAE"
+        },
+        {
+          "id": "mt-lat",
+          "label": "LATISSIMUS DORSI"
+        },
+        {
+          "id": "mt-ql",
+          "label": "QUADRATUS LUMBORUM BILATERALLY"
+        }
+      ]
+    },
+    "plan_manual_therapy_modalities": {
+      "type": "list",
+      "name": "Manual Therapy Modalities",
+      "label": "Modalities",
+      "multi": true,
+      "itemLayout": "inline",
+      "allowManualEdit": true,
+      "defaultValue": [],
+      "items": [
+        {
+          "id": "mt-mod-jm",
+          "label": "joint mobility"
+        },
+        {
+          "id": "mt-mod-mfr",
+          "label": "myofascial release"
+        },
+        {
+          "id": "mt-mod-tp",
+          "label": "trigger point therapy"
+        },
+        {
+          "id": "mt-mod-stretch",
+          "label": "passive stretching"
+        }
+      ]
+    },
+    "plan_manual_therapy_performer": {
+      "type": "choice",
+      "name": "Manual Therapy Performer",
+      "label": "Performed by",
+      "multi": false,
+      "allowManualEdit": true,
+      "defaultValue": "a clinical therapy technician",
+      "items": [
+        {
+          "id": "mt-perf-tech",
+          "label": "a clinical therapy technician"
+        },
+        {
+          "id": "mt-perf-dc",
+          "label": "the treating physician"
+        },
+        {
+          "id": "mt-perf-lmt",
+          "label": "a licensed massage therapist"
+        }
+      ]
+    },
+    "plan_manual_therapy_duration_minutes": {
+      "type": "integer",
+      "label": "Duration",
+      "name": "Manual Therapy Duration (minutes)",
+      "required": false,
+      "min": 0,
+      "max": 999,
+      "defaultValue": "",
+      "suffix": "",
+      "displayFormat": "plain",
+      "currencyCode": "EUR",
+      "fractionDigits": ""
+    }
+  },
+  "blocks": [
+    {
+      "id": "5WEn4DWx8o",
+      "type": "documentSection",
+      "data": {
+        "name": "Header",
+        "label": "Header",
+        "collapsed": false,
+        "repeatable": false,
+        "hideTitleInPreview": false,
+        "borderTop": false,
+        "borderBottom": false,
+        "eachRowOnNewPage": false,
+        "keepOnOnePage": false,
+        "visibility": null,
+        "segments": [
+          {
+            "type": "text",
+            "content": "Center For Physical Medicine\n2601 Cattlemen Road Suite 400, Sarasota, FL 34232-6235\nSOAP Note\n\nPatient: "
+          },
+          {
+            "type": "field",
+            "id": "header_patient_name",
+            "placeholder": "Patient"
+          },
+          {
+            "type": "text",
+            "content": "\nMRN: "
+          },
+          {
+            "type": "field",
+            "id": "header_mrn",
+            "placeholder": "MRN"
+          },
+          {
+            "type": "text",
+            "content": "\nBirthday: "
+          },
+          {
+            "type": "field",
+            "id": "header_date_of_birth",
+            "placeholder": "Birthday"
+          },
+          {
+            "type": "text",
+            "content": "  Phone: "
+          },
+          {
+            "type": "field",
+            "id": "header_phone",
+            "placeholder": "Phone"
+          },
+          {
+            "type": "text",
+            "content": "\nVisited on: "
+          },
+          {
+            "type": "field",
+            "id": "header_visit_date",
+            "placeholder": "Visited on"
+          },
+          {
+            "type": "text",
+            "content": " (Age at visit: "
+          },
+          {
+            "type": "field",
+            "id": "header_age_at_visit",
+            "placeholder": "Age at visit"
+          },
+          {
+            "type": "text",
+            "content": ")\nElectronically signed by: "
+          },
+          {
+            "type": "field",
+            "id": "header_electronically_signed_by",
+            "placeholder": "Electronically signed by"
+          },
+          {
+            "type": "text",
+            "content": ""
+          }
+        ],
+        "fieldValues": {
+          "header_patient_name": "",
+          "header_mrn": "",
+          "header_date_of_birth": "",
+          "header_phone": "",
+          "header_visit_date": "",
+          "header_age_at_visit": "",
+          "header_electronically_signed_by": "",
+          "chiefcomplaint_chief_complaint": "Patient presents today for a maintenance visit and treatment of injuries resulting from a recent auto accident.",
+          "subjective_upper_back_feeling_of_discomfort": [],
+          "subjective_upper_back_pain_frequency": "",
+          "subjective_upper_back_change_with_movements": "",
+          "subjective_upper_pain_reported": "",
+          "subjective_upper_recent_pain": "",
+          "subjective_upper_back_time_in_discomfort": "",
+          "subjective_upper_back_improvement": "",
+          "subjective_lower_back_feeling_of_discomfort": [],
+          "subjective_lower_back_pain_radiation": [],
+          "subjective_lower_back_pain_frequency": "",
+          "subjective_lower_back_change_with_movements": "",
+          "subjective_lower_back_pain": "",
+          "subjective_lower_back_pain_at_worst": "",
+          "subjective_lower_back_time_in_discomfort": "",
+          "subjective_lower_back_improvement": "",
+          "medicationsallergies_medications": "",
+          "medicationsallergies_allergies": "No known allergies",
+          "objective_posture": "The patient's posture has been deemed to be within normal limits",
+          "objective_gait": "",
+          "objective_palpation": {},
+          "objective_palpation_row1_name": "Upper Cervical",
+          "objective_palpation_row1_left": [],
+          "objective_palpation_row1_right": [],
+          "objective_palpation_row2_name": "Mid Cervical",
+          "objective_palpation_row2_left": [],
+          "objective_palpation_row2_right": [],
+          "objective_palpation_row3_name": "Lower Cervical",
+          "objective_palpation_row3_left": [],
+          "objective_palpation_row3_right": [],
+          "objective_palpation_row4_name": "Upper Thoracic",
+          "objective_palpation_row4_left": [],
+          "objective_palpation_row4_right": [],
+          "objective_palpation_row5_name": "Mid Thoracic",
+          "objective_palpation_row5_left": [],
+          "objective_palpation_row5_right": [],
+          "objective_palpation_row6_name": "Lower Thoracic",
+          "objective_palpation_row6_left": [],
+          "objective_palpation_row6_right": [],
+          "objective_palpation_row7_name": "Lumbar",
+          "objective_palpation_row7_left": [],
+          "objective_palpation_row7_right": [],
+          "objective_palpation_row8_name": "Sacroiliac",
+          "objective_palpation_row8_left": [],
+          "objective_palpation_row8_right": [],
+          "objective_cervical_rom_pain": [],
+          "objective_thoracic_rom_pain": [],
+          "objective_lumbar_rom_pain": [],
+          "assessment_assessment": [],
+          "plan_treatment_plan_status": "No change in the initial treatment plan is warranted at this time. The patient will continue with current treatment plan until instructed otherwise.",
+          "plan_procedures": [],
+          "plan_cmt_areas_treated": [],
+          "plan_manual_therapy_target_muscles": [],
+          "plan_manual_therapy_modalities": [],
+          "plan_manual_therapy_performer": "a clinical therapy technician",
+          "plan_manual_therapy_duration_minutes": ""
+        }
+      }
+    },
+    {
+      "id": "yQRWIwWS2V",
+      "type": "documentSection",
+      "data": {
+        "name": "ChiefComplaint",
+        "label": "Chief Complaint",
+        "collapsed": false,
+        "repeatable": false,
+        "hideTitleInPreview": false,
+        "borderTop": false,
+        "borderBottom": false,
+        "eachRowOnNewPage": false,
+        "keepOnOnePage": false,
+        "visibility": null,
+        "segments": [
+          {
+            "type": "text",
+            "content": "CC: "
+          },
+          {
+            "type": "field",
+            "id": "chiefcomplaint_chief_complaint",
+            "placeholder": "CC"
+          },
+          {
+            "type": "text",
+            "content": ""
+          }
+        ],
+        "fieldValues": {
+          "header_patient_name": "",
+          "header_mrn": "",
+          "header_date_of_birth": "",
+          "header_phone": "",
+          "header_visit_date": "",
+          "header_age_at_visit": "",
+          "header_electronically_signed_by": "",
+          "chiefcomplaint_chief_complaint": "Patient presents today for a maintenance visit and treatment of injuries resulting from a recent auto accident.",
+          "subjective_upper_back_feeling_of_discomfort": [],
+          "subjective_upper_back_pain_frequency": "",
+          "subjective_upper_back_change_with_movements": "",
+          "subjective_upper_pain_reported": "",
+          "subjective_upper_recent_pain": "",
+          "subjective_upper_back_time_in_discomfort": "",
+          "subjective_upper_back_improvement": "",
+          "subjective_lower_back_feeling_of_discomfort": [],
+          "subjective_lower_back_pain_radiation": [],
+          "subjective_lower_back_pain_frequency": "",
+          "subjective_lower_back_change_with_movements": "",
+          "subjective_lower_back_pain": "",
+          "subjective_lower_back_pain_at_worst": "",
+          "subjective_lower_back_time_in_discomfort": "",
+          "subjective_lower_back_improvement": "",
+          "medicationsallergies_medications": "",
+          "medicationsallergies_allergies": "No known allergies",
+          "objective_posture": "The patient's posture has been deemed to be within normal limits",
+          "objective_gait": "",
+          "objective_palpation": {},
+          "objective_palpation_row1_name": "Upper Cervical",
+          "objective_palpation_row1_left": [],
+          "objective_palpation_row1_right": [],
+          "objective_palpation_row2_name": "Mid Cervical",
+          "objective_palpation_row2_left": [],
+          "objective_palpation_row2_right": [],
+          "objective_palpation_row3_name": "Lower Cervical",
+          "objective_palpation_row3_left": [],
+          "objective_palpation_row3_right": [],
+          "objective_palpation_row4_name": "Upper Thoracic",
+          "objective_palpation_row4_left": [],
+          "objective_palpation_row4_right": [],
+          "objective_palpation_row5_name": "Mid Thoracic",
+          "objective_palpation_row5_left": [],
+          "objective_palpation_row5_right": [],
+          "objective_palpation_row6_name": "Lower Thoracic",
+          "objective_palpation_row6_left": [],
+          "objective_palpation_row6_right": [],
+          "objective_palpation_row7_name": "Lumbar",
+          "objective_palpation_row7_left": [],
+          "objective_palpation_row7_right": [],
+          "objective_palpation_row8_name": "Sacroiliac",
+          "objective_palpation_row8_left": [],
+          "objective_palpation_row8_right": [],
+          "objective_cervical_rom_pain": [],
+          "objective_thoracic_rom_pain": [],
+          "objective_lumbar_rom_pain": [],
+          "assessment_assessment": [],
+          "plan_treatment_plan_status": "No change in the initial treatment plan is warranted at this time. The patient will continue with current treatment plan until instructed otherwise.",
+          "plan_procedures": [],
+          "plan_cmt_areas_treated": [],
+          "plan_manual_therapy_target_muscles": [],
+          "plan_manual_therapy_modalities": [],
+          "plan_manual_therapy_performer": "a clinical therapy technician",
+          "plan_manual_therapy_duration_minutes": ""
+        }
+      }
+    },
+    {
+      "id": "IYgp9nrAJi",
+      "type": "documentSection",
+      "data": {
+        "name": "Subjective",
+        "label": "Subjective",
+        "collapsed": false,
+        "repeatable": false,
+        "hideTitleInPreview": false,
+        "borderTop": false,
+        "borderBottom": false,
+        "eachRowOnNewPage": false,
+        "keepOnOnePage": false,
+        "visibility": null,
+        "segments": [
+          {
+            "type": "text",
+            "content": "Subjective\nThe following symptoms were reported by the patient during today's visit:\n\nUpper Back Pain:\nFeeling of Discomfort: "
+          },
+          {
+            "type": "field",
+            "id": "subjective_upper_back_feeling_of_discomfort",
+            "placeholder": "Feeling of Discomfort"
+          },
+          {
+            "type": "text",
+            "content": "\nHow often does the pain occur: "
+          },
+          {
+            "type": "field",
+            "id": "subjective_upper_back_pain_frequency",
+            "placeholder": "How often does the pain occur"
+          },
+          {
+            "type": "text",
+            "content": "\nChange in pain with movements: "
+          },
+          {
+            "type": "field",
+            "id": "subjective_upper_back_change_with_movements",
+            "placeholder": "Change in pain with movements"
+          },
+          {
+            "type": "text",
+            "content": "\nSeverity of pain reported today: "
+          },
+          {
+            "type": "field",
+            "id": "subjective_upper_pain_reported",
+            "placeholder": "Pain reported"
+          },
+          {
+            "type": "text",
+            "content": "/10 (10=worst)\nSeverity of recent pain at its worst: "
+          },
+          {
+            "type": "field",
+            "id": "subjective_upper_recent_pain",
+            "placeholder": "Recent pain"
+          },
+          {
+            "type": "text",
+            "content": "/10 (10=worst)\nAmount of time in discomfort: "
+          },
+          {
+            "type": "field",
+            "id": "subjective_upper_back_time_in_discomfort",
+            "placeholder": "Amount of time in discomfort"
+          },
+          {
+            "type": "text",
+            "content": "\nImprovement in pain: "
+          },
+          {
+            "type": "field",
+            "id": "subjective_upper_back_improvement",
+            "placeholder": "Improvement in pain"
+          },
+          {
+            "type": "text",
+            "content": "\n\nLower Back Pain:\nFeeling of Discomfort: "
+          },
+          {
+            "type": "field",
+            "id": "subjective_lower_back_feeling_of_discomfort",
+            "placeholder": "Feeling of Discomfort"
+          },
+          {
+            "type": "text",
+            "content": "\nThe pain radiates into: "
+          },
+          {
+            "type": "field",
+            "id": "subjective_lower_back_pain_radiation",
+            "placeholder": "The pain radiates into"
+          },
+          {
+            "type": "text",
+            "content": "\nHow often does the pain occur: "
+          },
+          {
+            "type": "field",
+            "id": "subjective_lower_back_pain_frequency",
+            "placeholder": "How often does the pain occur"
+          },
+          {
+            "type": "text",
+            "content": "\nChange in pain with movements: "
+          },
+          {
+            "type": "field",
+            "id": "subjective_lower_back_change_with_movements",
+            "placeholder": "Change in pain with movements"
+          },
+          {
+            "type": "text",
+            "content": "\nSeverity of pain reported today: "
+          },
+          {
+            "type": "field",
+            "id": "subjective_lower_back_pain",
+            "placeholder": "Pain reported"
+          },
+          {
+            "type": "text",
+            "content": "/10 (10=worst)\nSeverity of recent pain at its worst: "
+          },
+          {
+            "type": "field",
+            "id": "subjective_lower_back_pain_at_worst",
+            "placeholder": "Recent pain"
+          },
+          {
+            "type": "text",
+            "content": "/10 (10=worst)\nAmount of time in discomfort: "
+          },
+          {
+            "type": "field",
+            "id": "subjective_lower_back_time_in_discomfort",
+            "placeholder": "Amount of time in discomfort"
+          },
+          {
+            "type": "text",
+            "content": "\nImprovement in pain: "
+          },
+          {
+            "type": "field",
+            "id": "subjective_lower_back_improvement",
+            "placeholder": "Improvement in pain"
+          },
+          {
+            "type": "text",
+            "content": ""
+          }
+        ],
+        "fieldValues": {
+          "header_patient_name": "",
+          "header_mrn": "",
+          "header_date_of_birth": "",
+          "header_phone": "",
+          "header_visit_date": "",
+          "header_age_at_visit": "",
+          "header_electronically_signed_by": "",
+          "chiefcomplaint_chief_complaint": "Patient presents today for a maintenance visit and treatment of injuries resulting from a recent auto accident.",
+          "subjective_upper_back_feeling_of_discomfort": [],
+          "subjective_upper_back_pain_frequency": "",
+          "subjective_upper_back_change_with_movements": "",
+          "subjective_upper_pain_reported": "",
+          "subjective_upper_recent_pain": "",
+          "subjective_upper_back_time_in_discomfort": "",
+          "subjective_upper_back_improvement": "",
+          "subjective_lower_back_feeling_of_discomfort": [],
+          "subjective_lower_back_pain_radiation": [],
+          "subjective_lower_back_pain_frequency": "",
+          "subjective_lower_back_change_with_movements": "",
+          "subjective_lower_back_pain": "",
+          "subjective_lower_back_pain_at_worst": "",
+          "subjective_lower_back_time_in_discomfort": "",
+          "subjective_lower_back_improvement": "",
+          "medicationsallergies_medications": "",
+          "medicationsallergies_allergies": "No known allergies",
+          "objective_posture": "The patient's posture has been deemed to be within normal limits",
+          "objective_gait": "",
+          "objective_palpation": {},
+          "objective_palpation_row1_name": "Upper Cervical",
+          "objective_palpation_row1_left": [],
+          "objective_palpation_row1_right": [],
+          "objective_palpation_row2_name": "Mid Cervical",
+          "objective_palpation_row2_left": [],
+          "objective_palpation_row2_right": [],
+          "objective_palpation_row3_name": "Lower Cervical",
+          "objective_palpation_row3_left": [],
+          "objective_palpation_row3_right": [],
+          "objective_palpation_row4_name": "Upper Thoracic",
+          "objective_palpation_row4_left": [],
+          "objective_palpation_row4_right": [],
+          "objective_palpation_row5_name": "Mid Thoracic",
+          "objective_palpation_row5_left": [],
+          "objective_palpation_row5_right": [],
+          "objective_palpation_row6_name": "Lower Thoracic",
+          "objective_palpation_row6_left": [],
+          "objective_palpation_row6_right": [],
+          "objective_palpation_row7_name": "Lumbar",
+          "objective_palpation_row7_left": [],
+          "objective_palpation_row7_right": [],
+          "objective_palpation_row8_name": "Sacroiliac",
+          "objective_palpation_row8_left": [],
+          "objective_palpation_row8_right": [],
+          "objective_cervical_rom_pain": [],
+          "objective_thoracic_rom_pain": [],
+          "objective_lumbar_rom_pain": [],
+          "assessment_assessment": [],
+          "plan_treatment_plan_status": "No change in the initial treatment plan is warranted at this time. The patient will continue with current treatment plan until instructed otherwise.",
+          "plan_procedures": [],
+          "plan_cmt_areas_treated": [],
+          "plan_manual_therapy_target_muscles": [],
+          "plan_manual_therapy_modalities": [],
+          "plan_manual_therapy_performer": "a clinical therapy technician",
+          "plan_manual_therapy_duration_minutes": ""
+        }
+      }
+    },
+    {
+      "id": "q1YwxAGIk3",
+      "type": "documentSection",
+      "data": {
+        "name": "MedicationsAllergies",
+        "label": "Medications & Allergies",
+        "collapsed": false,
+        "repeatable": false,
+        "hideTitleInPreview": false,
+        "borderTop": false,
+        "borderBottom": false,
+        "eachRowOnNewPage": false,
+        "keepOnOnePage": false,
+        "visibility": null,
+        "segments": [
+          {
+            "type": "text",
+            "content": "Medications: "
+          },
+          {
+            "type": "field",
+            "id": "medicationsallergies_medications",
+            "placeholder": "Medications"
+          },
+          {
+            "type": "text",
+            "content": "\nAllergies: "
+          },
+          {
+            "type": "field",
+            "id": "medicationsallergies_allergies",
+            "placeholder": "Allergies"
+          },
+          {
+            "type": "text",
+            "content": ""
+          }
+        ],
+        "fieldValues": {
+          "header_patient_name": "",
+          "header_mrn": "",
+          "header_date_of_birth": "",
+          "header_phone": "",
+          "header_visit_date": "",
+          "header_age_at_visit": "",
+          "header_electronically_signed_by": "",
+          "chiefcomplaint_chief_complaint": "Patient presents today for a maintenance visit and treatment of injuries resulting from a recent auto accident.",
+          "subjective_upper_back_feeling_of_discomfort": [],
+          "subjective_upper_back_pain_frequency": "",
+          "subjective_upper_back_change_with_movements": "",
+          "subjective_upper_pain_reported": "",
+          "subjective_upper_recent_pain": "",
+          "subjective_upper_back_time_in_discomfort": "",
+          "subjective_upper_back_improvement": "",
+          "subjective_lower_back_feeling_of_discomfort": [],
+          "subjective_lower_back_pain_radiation": [],
+          "subjective_lower_back_pain_frequency": "",
+          "subjective_lower_back_change_with_movements": "",
+          "subjective_lower_back_pain": "",
+          "subjective_lower_back_pain_at_worst": "",
+          "subjective_lower_back_time_in_discomfort": "",
+          "subjective_lower_back_improvement": "",
+          "medicationsallergies_medications": "",
+          "medicationsallergies_allergies": "No known allergies",
+          "objective_posture": "The patient's posture has been deemed to be within normal limits",
+          "objective_gait": "",
+          "objective_palpation": {},
+          "objective_palpation_row1_name": "Upper Cervical",
+          "objective_palpation_row1_left": [],
+          "objective_palpation_row1_right": [],
+          "objective_palpation_row2_name": "Mid Cervical",
+          "objective_palpation_row2_left": [],
+          "objective_palpation_row2_right": [],
+          "objective_palpation_row3_name": "Lower Cervical",
+          "objective_palpation_row3_left": [],
+          "objective_palpation_row3_right": [],
+          "objective_palpation_row4_name": "Upper Thoracic",
+          "objective_palpation_row4_left": [],
+          "objective_palpation_row4_right": [],
+          "objective_palpation_row5_name": "Mid Thoracic",
+          "objective_palpation_row5_left": [],
+          "objective_palpation_row5_right": [],
+          "objective_palpation_row6_name": "Lower Thoracic",
+          "objective_palpation_row6_left": [],
+          "objective_palpation_row6_right": [],
+          "objective_palpation_row7_name": "Lumbar",
+          "objective_palpation_row7_left": [],
+          "objective_palpation_row7_right": [],
+          "objective_palpation_row8_name": "Sacroiliac",
+          "objective_palpation_row8_left": [],
+          "objective_palpation_row8_right": [],
+          "objective_cervical_rom_pain": [],
+          "objective_thoracic_rom_pain": [],
+          "objective_lumbar_rom_pain": [],
+          "assessment_assessment": [],
+          "plan_treatment_plan_status": "No change in the initial treatment plan is warranted at this time. The patient will continue with current treatment plan until instructed otherwise.",
+          "plan_procedures": [],
+          "plan_cmt_areas_treated": [],
+          "plan_manual_therapy_target_muscles": [],
+          "plan_manual_therapy_modalities": [],
+          "plan_manual_therapy_performer": "a clinical therapy technician",
+          "plan_manual_therapy_duration_minutes": ""
+        }
+      }
+    },
+    {
+      "id": "TA7SKRe4sj",
+      "type": "documentSection",
+      "data": {
+        "name": "Objective",
+        "label": "Objective (MUSC/SKEL)",
+        "collapsed": false,
+        "repeatable": false,
+        "hideTitleInPreview": false,
+        "borderTop": false,
+        "borderBottom": false,
+        "eachRowOnNewPage": false,
+        "keepOnOnePage": false,
+        "visibility": null,
+        "segments": [
+          {
+            "type": "text",
+            "content": "Objective\nMUSC/SKEL:\nPOSTURE: "
+          },
+          {
+            "type": "field",
+            "id": "objective_posture",
+            "placeholder": "Posture"
+          },
+          {
+            "type": "text",
+            "content": "\nGAIT: "
+          },
+          {
+            "type": "field",
+            "id": "objective_gait",
+            "placeholder": "Gait"
+          },
+          {
+            "type": "text",
+            "content": "\n\nPALPATION: Palpation revealed the following in the listed regions:\n"
+          },
+          {
+            "type": "table",
+            "id": "objective_palpation",
+            "rows": [
+              {
+                "key": "row1",
+                "label": ""
+              },
+              {
+                "key": "row2",
+                "label": ""
+              },
+              {
+                "key": "row3",
+                "label": ""
+              },
+              {
+                "key": "row4",
+                "label": ""
+              },
+              {
+                "key": "row5",
+                "label": ""
+              },
+              {
+                "key": "row6",
+                "label": ""
+              },
+              {
+                "key": "row7",
+                "label": ""
+              },
+              {
+                "key": "row8",
+                "label": ""
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "content": "\n\nCERVICAL ROM:\nPAIN: "
+          },
+          {
+            "type": "field",
+            "id": "objective_cervical_rom_pain",
+            "placeholder": "Cervical ROM pain movements"
+          },
+          {
+            "type": "text",
+            "content": "\n\nTHORACIC ROM:\nPAIN: "
+          },
+          {
+            "type": "field",
+            "id": "objective_thoracic_rom_pain",
+            "placeholder": "Thoracic ROM pain movements"
+          },
+          {
+            "type": "text",
+            "content": "\n\nLUMBAR ROM:\nPAIN: "
+          },
+          {
+            "type": "field",
+            "id": "objective_lumbar_rom_pain",
+            "placeholder": "Lumbar ROM pain movements"
+          },
+          {
+            "type": "text",
+            "content": ""
+          }
+        ],
+        "fieldValues": {
+          "header_patient_name": "",
+          "header_mrn": "",
+          "header_date_of_birth": "",
+          "header_phone": "",
+          "header_visit_date": "",
+          "header_age_at_visit": "",
+          "header_electronically_signed_by": "",
+          "chiefcomplaint_chief_complaint": "Patient presents today for a maintenance visit and treatment of injuries resulting from a recent auto accident.",
+          "subjective_upper_back_feeling_of_discomfort": [],
+          "subjective_upper_back_pain_frequency": "",
+          "subjective_upper_back_change_with_movements": "",
+          "subjective_upper_pain_reported": "",
+          "subjective_upper_recent_pain": "",
+          "subjective_upper_back_time_in_discomfort": "",
+          "subjective_upper_back_improvement": "",
+          "subjective_lower_back_feeling_of_discomfort": [],
+          "subjective_lower_back_pain_radiation": [],
+          "subjective_lower_back_pain_frequency": "",
+          "subjective_lower_back_change_with_movements": "",
+          "subjective_lower_back_pain": "",
+          "subjective_lower_back_pain_at_worst": "",
+          "subjective_lower_back_time_in_discomfort": "",
+          "subjective_lower_back_improvement": "",
+          "medicationsallergies_medications": "",
+          "medicationsallergies_allergies": "No known allergies",
+          "objective_posture": "The patient's posture has been deemed to be within normal limits",
+          "objective_gait": "",
+          "objective_palpation": {},
+          "objective_palpation_row1_name": "Upper Cervical",
+          "objective_palpation_row1_left": [],
+          "objective_palpation_row1_right": [],
+          "objective_palpation_row2_name": "Mid Cervical",
+          "objective_palpation_row2_left": [],
+          "objective_palpation_row2_right": [],
+          "objective_palpation_row3_name": "Lower Cervical",
+          "objective_palpation_row3_left": [],
+          "objective_palpation_row3_right": [],
+          "objective_palpation_row4_name": "Upper Thoracic",
+          "objective_palpation_row4_left": [],
+          "objective_palpation_row4_right": [],
+          "objective_palpation_row5_name": "Mid Thoracic",
+          "objective_palpation_row5_left": [],
+          "objective_palpation_row5_right": [],
+          "objective_palpation_row6_name": "Lower Thoracic",
+          "objective_palpation_row6_left": [],
+          "objective_palpation_row6_right": [],
+          "objective_palpation_row7_name": "Lumbar",
+          "objective_palpation_row7_left": [],
+          "objective_palpation_row7_right": [],
+          "objective_palpation_row8_name": "Sacroiliac",
+          "objective_palpation_row8_left": [],
+          "objective_palpation_row8_right": [],
+          "objective_cervical_rom_pain": [],
+          "objective_thoracic_rom_pain": [],
+          "objective_lumbar_rom_pain": [],
+          "assessment_assessment": [],
+          "plan_treatment_plan_status": "No change in the initial treatment plan is warranted at this time. The patient will continue with current treatment plan until instructed otherwise.",
+          "plan_procedures": [],
+          "plan_cmt_areas_treated": [],
+          "plan_manual_therapy_target_muscles": [],
+          "plan_manual_therapy_modalities": [],
+          "plan_manual_therapy_performer": "a clinical therapy technician",
+          "plan_manual_therapy_duration_minutes": ""
+        }
+      }
+    },
+    {
+      "id": "aWQoYYjanN",
+      "type": "documentSection",
+      "data": {
+        "name": "Assessment",
+        "label": "Assessment",
+        "collapsed": false,
+        "repeatable": false,
+        "hideTitleInPreview": false,
+        "borderTop": false,
+        "borderBottom": false,
+        "eachRowOnNewPage": false,
+        "keepOnOnePage": false,
+        "visibility": null,
+        "segments": [
+          {
+            "type": "text",
+            "content": "Assessment:\n"
+          },
+          {
+            "type": "field",
+            "id": "assessment_assessment",
+            "placeholder": "Assessment / ICD-10"
+          },
+          {
+            "type": "text",
+            "content": ""
+          }
+        ],
+        "fieldValues": {
+          "header_patient_name": "",
+          "header_mrn": "",
+          "header_date_of_birth": "",
+          "header_phone": "",
+          "header_visit_date": "",
+          "header_age_at_visit": "",
+          "header_electronically_signed_by": "",
+          "chiefcomplaint_chief_complaint": "Patient presents today for a maintenance visit and treatment of injuries resulting from a recent auto accident.",
+          "subjective_upper_back_feeling_of_discomfort": [],
+          "subjective_upper_back_pain_frequency": "",
+          "subjective_upper_back_change_with_movements": "",
+          "subjective_upper_pain_reported": "",
+          "subjective_upper_recent_pain": "",
+          "subjective_upper_back_time_in_discomfort": "",
+          "subjective_upper_back_improvement": "",
+          "subjective_lower_back_feeling_of_discomfort": [],
+          "subjective_lower_back_pain_radiation": [],
+          "subjective_lower_back_pain_frequency": "",
+          "subjective_lower_back_change_with_movements": "",
+          "subjective_lower_back_pain": "",
+          "subjective_lower_back_pain_at_worst": "",
+          "subjective_lower_back_time_in_discomfort": "",
+          "subjective_lower_back_improvement": "",
+          "medicationsallergies_medications": "",
+          "medicationsallergies_allergies": "No known allergies",
+          "objective_posture": "The patient's posture has been deemed to be within normal limits",
+          "objective_gait": "",
+          "objective_palpation": {},
+          "objective_palpation_row1_name": "Upper Cervical",
+          "objective_palpation_row1_left": [],
+          "objective_palpation_row1_right": [],
+          "objective_palpation_row2_name": "Mid Cervical",
+          "objective_palpation_row2_left": [],
+          "objective_palpation_row2_right": [],
+          "objective_palpation_row3_name": "Lower Cervical",
+          "objective_palpation_row3_left": [],
+          "objective_palpation_row3_right": [],
+          "objective_palpation_row4_name": "Upper Thoracic",
+          "objective_palpation_row4_left": [],
+          "objective_palpation_row4_right": [],
+          "objective_palpation_row5_name": "Mid Thoracic",
+          "objective_palpation_row5_left": [],
+          "objective_palpation_row5_right": [],
+          "objective_palpation_row6_name": "Lower Thoracic",
+          "objective_palpation_row6_left": [],
+          "objective_palpation_row6_right": [],
+          "objective_palpation_row7_name": "Lumbar",
+          "objective_palpation_row7_left": [],
+          "objective_palpation_row7_right": [],
+          "objective_palpation_row8_name": "Sacroiliac",
+          "objective_palpation_row8_left": [],
+          "objective_palpation_row8_right": [],
+          "objective_cervical_rom_pain": [],
+          "objective_thoracic_rom_pain": [],
+          "objective_lumbar_rom_pain": [],
+          "assessment_assessment": [],
+          "plan_treatment_plan_status": "No change in the initial treatment plan is warranted at this time. The patient will continue with current treatment plan until instructed otherwise.",
+          "plan_procedures": [],
+          "plan_cmt_areas_treated": [],
+          "plan_manual_therapy_target_muscles": [],
+          "plan_manual_therapy_modalities": [],
+          "plan_manual_therapy_performer": "a clinical therapy technician",
+          "plan_manual_therapy_duration_minutes": ""
+        }
+      }
+    },
+    {
+      "id": "ouxqHq8kNu",
+      "type": "documentSection",
+      "data": {
+        "name": "Plan",
+        "label": "Plan & Procedures",
+        "collapsed": false,
+        "repeatable": false,
+        "hideTitleInPreview": false,
+        "borderTop": false,
+        "borderBottom": false,
+        "eachRowOnNewPage": false,
+        "keepOnOnePage": false,
+        "visibility": null,
+        "segments": [
+          {
+            "type": "text",
+            "content": "Plan:\n"
+          },
+          {
+            "type": "field",
+            "id": "plan_treatment_plan_status",
+            "placeholder": "Plan"
+          },
+          {
+            "type": "text",
+            "content": "\n\nPROCEDURAL DOCUMENTATION:\nProcedures:\n"
+          },
+          {
+            "type": "field",
+            "id": "plan_procedures",
+            "placeholder": "Procedures"
+          },
+          {
+            "type": "text",
+            "content": "\nAreas listed below :\n"
+          },
+          {
+            "type": "field",
+            "id": "plan_cmt_areas_treated",
+            "placeholder": "Areas"
+          },
+          {
+            "type": "text",
+            "content": "\n\nManual Therapy - was used in the involved areas AWAY FROM THE SPINE focusing on the "
+          },
+          {
+            "type": "field",
+            "id": "plan_manual_therapy_target_muscles",
+            "placeholder": "Target Muscles"
+          },
+          {
+            "type": "text",
+            "content": " in an effort to reduce the tightness and spasms, the associated discomfort, decrease and flush the muscles of the unhealthy metabolites and increase healthy circulation of lymph drainage.\nThe patient received manual therapy consisting of "
+          },
+          {
+            "type": "field",
+            "id": "plan_manual_therapy_modalities",
+            "placeholder": "Modalities"
+          },
+          {
+            "type": "text",
+            "content": ".\nTherapy was performed under my direction and training today by "
+          },
+          {
+            "type": "field",
+            "id": "plan_manual_therapy_performer",
+            "placeholder": "Performed by"
+          },
+          {
+            "type": "text",
+            "content": ". The therapy was performed for "
+          },
+          {
+            "type": "field",
+            "id": "plan_manual_therapy_duration_minutes",
+            "placeholder": "Duration"
+          },
+          {
+            "type": "text",
+            "content": " minutes."
+          }
+        ],
+        "fieldValues": {
+          "header_patient_name": "",
+          "header_mrn": "",
+          "header_date_of_birth": "",
+          "header_phone": "",
+          "header_visit_date": "",
+          "header_age_at_visit": "",
+          "header_electronically_signed_by": "",
+          "chiefcomplaint_chief_complaint": "Patient presents today for a maintenance visit and treatment of injuries resulting from a recent auto accident.",
+          "subjective_upper_back_feeling_of_discomfort": [],
+          "subjective_upper_back_pain_frequency": "",
+          "subjective_upper_back_change_with_movements": "",
+          "subjective_upper_pain_reported": "",
+          "subjective_upper_recent_pain": "",
+          "subjective_upper_back_time_in_discomfort": "",
+          "subjective_upper_back_improvement": "",
+          "subjective_lower_back_feeling_of_discomfort": [],
+          "subjective_lower_back_pain_radiation": [],
+          "subjective_lower_back_pain_frequency": "",
+          "subjective_lower_back_change_with_movements": "",
+          "subjective_lower_back_pain": "",
+          "subjective_lower_back_pain_at_worst": "",
+          "subjective_lower_back_time_in_discomfort": "",
+          "subjective_lower_back_improvement": "",
+          "medicationsallergies_medications": "",
+          "medicationsallergies_allergies": "No known allergies",
+          "objective_posture": "The patient's posture has been deemed to be within normal limits",
+          "objective_gait": "",
+          "objective_palpation": {},
+          "objective_palpation_row1_name": "Upper Cervical",
+          "objective_palpation_row1_left": [],
+          "objective_palpation_row1_right": [],
+          "objective_palpation_row2_name": "Mid Cervical",
+          "objective_palpation_row2_left": [],
+          "objective_palpation_row2_right": [],
+          "objective_palpation_row3_name": "Lower Cervical",
+          "objective_palpation_row3_left": [],
+          "objective_palpation_row3_right": [],
+          "objective_palpation_row4_name": "Upper Thoracic",
+          "objective_palpation_row4_left": [],
+          "objective_palpation_row4_right": [],
+          "objective_palpation_row5_name": "Mid Thoracic",
+          "objective_palpation_row5_left": [],
+          "objective_palpation_row5_right": [],
+          "objective_palpation_row6_name": "Lower Thoracic",
+          "objective_palpation_row6_left": [],
+          "objective_palpation_row6_right": [],
+          "objective_palpation_row7_name": "Lumbar",
+          "objective_palpation_row7_left": [],
+          "objective_palpation_row7_right": [],
+          "objective_palpation_row8_name": "Sacroiliac",
+          "objective_palpation_row8_left": [],
+          "objective_palpation_row8_right": [],
+          "objective_cervical_rom_pain": [],
+          "objective_thoracic_rom_pain": [],
+          "objective_lumbar_rom_pain": [],
+          "assessment_assessment": [],
+          "plan_treatment_plan_status": "No change in the initial treatment plan is warranted at this time. The patient will continue with current treatment plan until instructed otherwise.",
+          "plan_procedures": [],
+          "plan_cmt_areas_treated": [],
+          "plan_manual_therapy_target_muscles": [],
+          "plan_manual_therapy_modalities": [],
+          "plan_manual_therapy_performer": "a clinical therapy technician",
+          "plan_manual_therapy_duration_minutes": ""
+        }
+      }
+    }
+  ],
+  "catalogs": {
+    "lists": {
+      "norm": {
+        "id": "norm",
+        "label": "Norm / pathology",
+        "items": [
+          {
+            "id": "norm",
+            "label": "normal"
+          },
+          {
+            "id": "pathology",
+            "label": "pathology"
+          },
+          {
+            "id": "transparent",
+            "label": "clear"
+          },
+          {
+            "id": "cloudy",
+            "label": "clouding"
+          },
+          {
+            "id": "absent",
+            "label": "absent"
+          },
+          {
+            "id": "present",
+            "label": "present"
+          },
+          {
+            "id": "narrow",
+            "label": "narrow"
+          },
+          {
+            "id": "wide",
+            "label": "wide"
+          },
+          {
+            "id": "reactive",
+            "label": "reactive"
+          },
+          {
+            "id": "passable",
+            "label": "patent"
+          },
+          {
+            "id": "not-passable",
+            "label": "not patent"
+          }
+        ]
+      },
+      "clinicalDiagnosis": {
+        "id": "clinicalDiagnosis",
+        "label": "Clinical diagnosis",
+        "items": [
+          {
+            "id": "cd-1",
+            "label": "Mild myopia"
+          },
+          {
+            "id": "cd-2",
+            "label": "Hyperopia"
+          },
+          {
+            "id": "cd-3",
+            "label": "Astigmatism"
+          },
+          {
+            "id": "cd-4",
+            "label": "Cataract"
+          },
+          {
+            "id": "cd-5",
+            "label": "Glaucoma"
+          },
+          {
+            "id": "cd-6",
+            "label": "Conjunctivitis"
+          },
+          {
+            "id": "cd-7",
+            "label": "Keratitis"
+          },
+          {
+            "id": "cd-8",
+            "label": "Retinopathy"
+          }
+        ]
+      },
+      "icd10": {
+        "id": "icd10",
+        "label": "ICD-10",
+        "items": [
+          {
+            "id": "eye-1",
+            "code": "H52.1",
+            "label": "Myopia"
+          },
+          {
+            "id": "eye-2",
+            "code": "H52.0",
+            "label": "Hyperopia"
+          },
+          {
+            "id": "eye-3",
+            "code": "H52.2",
+            "label": "Astigmatism"
+          },
+          {
+            "id": "eye-4",
+            "code": "H25.9",
+            "label": "Unspecified cataract"
+          },
+          {
+            "id": "eye-5",
+            "code": "H40.9",
+            "label": "Unspecified glaucoma"
+          },
+          {
+            "id": "eye-6",
+            "code": "H10.9",
+            "label": "Unspecified conjunctivitis"
+          },
+          {
+            "id": "eye-7",
+            "code": "H16.9",
+            "label": "Unspecified keratitis"
+          },
+          {
+            "id": "eye-8",
+            "code": "H35.9",
+            "label": "Unspecified retinal disorder"
+          },
+          {
+            "id": "eye-9",
+            "code": "H53.9",
+            "label": "Unspecified visual disturbance"
+          },
+          {
+            "id": "eye-10",
+            "code": "Z01.0",
+            "label": "Eye and vision examination"
+          }
+        ],
+        "withCode": true
+      },
+      "acuity": {
+        "id": "acuity",
+        "label": "Visual acuity",
+        "items": [
+          {
+            "id": "v-01",
+            "label": "0.1"
+          },
+          {
+            "id": "v-02",
+            "label": "0.2"
+          },
+          {
+            "id": "v-03",
+            "label": "0.3"
+          },
+          {
+            "id": "v-04",
+            "label": "0.4"
+          },
+          {
+            "id": "v-05",
+            "label": "0.5"
+          },
+          {
+            "id": "v-06",
+            "label": "0.6"
+          },
+          {
+            "id": "v-07",
+            "label": "0.7"
+          },
+          {
+            "id": "v-08",
+            "label": "0.8"
+          },
+          {
+            "id": "v-09",
+            "label": "0.9"
+          },
+          {
+            "id": "v-10",
+            "label": "1.0"
+          },
+          {
+            "id": "v-11",
+            "label": "1.2"
+          },
+          {
+            "id": "v-12",
+            "label": "2.0"
+          }
+        ]
+      },
+      "sph": {
+        "id": "sph",
+        "label": "Sphere",
+        "items": [
+          {
+            "id": "s-0",
+            "label": "0"
+          },
+          {
+            "id": "s-m05",
+            "label": "-0.5"
+          },
+          {
+            "id": "s-m10",
+            "label": "-1.0"
+          },
+          {
+            "id": "s-m15",
+            "label": "-1.5"
+          },
+          {
+            "id": "s-m20",
+            "label": "-2.0"
+          },
+          {
+            "id": "s-m25",
+            "label": "-2.5"
+          },
+          {
+            "id": "s-m30",
+            "label": "-3.0"
+          },
+          {
+            "id": "s-p05",
+            "label": "+0.5"
+          },
+          {
+            "id": "s-p10",
+            "label": "+1.0"
+          },
+          {
+            "id": "s-p15",
+            "label": "+1.5"
+          },
+          {
+            "id": "s-p20",
+            "label": "+2.0"
+          }
+        ]
+      },
+      "cyl": {
+        "id": "cyl",
+        "label": "Cylinder",
+        "items": [
+          {
+            "id": "c-0",
+            "label": "0"
+          },
+          {
+            "id": "c-m025",
+            "label": "-0.25"
+          },
+          {
+            "id": "c-m050",
+            "label": "-0.50"
+          },
+          {
+            "id": "c-m075",
+            "label": "-0.75"
+          },
+          {
+            "id": "c-m100",
+            "label": "-1.00"
+          },
+          {
+            "id": "c-m150",
+            "label": "-1.50"
+          },
+          {
+            "id": "c-m200",
+            "label": "-2.00"
+          }
+        ]
+      },
+      "ax": {
+        "id": "ax",
+        "label": "Axis",
+        "items": [
+          {
+            "id": "a-0",
+            "label": "0"
+          },
+          {
+            "id": "a-10",
+            "label": "10"
+          },
+          {
+            "id": "a-20",
+            "label": "20"
+          },
+          {
+            "id": "a-30",
+            "label": "30"
+          },
+          {
+            "id": "a-45",
+            "label": "45"
+          },
+          {
+            "id": "a-60",
+            "label": "60"
+          },
+          {
+            "id": "a-90",
+            "label": "90"
+          },
+          {
+            "id": "a-120",
+            "label": "120"
+          },
+          {
+            "id": "a-150",
+            "label": "150"
+          },
+          {
+            "id": "a-180",
+            "label": "180"
+          }
+        ]
+      },
+      "bo": {
+        "id": "bo",
+        "label": "B/B",
+        "items": [
+          {
+            "id": "bo-0",
+            "label": "—"
+          },
+          {
+            "id": "bo-1",
+            "label": "+"
+          },
+          {
+            "id": "bo-2",
+            "label": "++"
+          },
+          {
+            "id": "bo-3",
+            "label": "+++"
+          }
+        ]
+      },
+      "palpationFindings": {
+        "id": "palpationFindings",
+        "label": "Palpation findings",
+        "items": [
+          {
+            "id": "pluc-tend",
+            "label": "(+)Tenderness"
+          },
+          {
+            "id": "pluc-rest",
+            "label": "(+)Restrictions present"
+          },
+          {
+            "id": "pluc-hyper",
+            "label": "(+)hypertonicity"
+          },
+          {
+            "id": "pluc-spasm-neg",
+            "label": "(-)muscle spasms"
+          },
+          {
+            "id": "pluc-tp-neg",
+            "label": "(-)active trigger points"
+          }
+        ]
+      },
+      "painDiscomfort": {
+        "id": "painDiscomfort",
+        "label": "Feeling of Discomfort",
+        "items": [
+          {
+            "id": "ub-disc-aching",
+            "label": "aching"
+          },
+          {
+            "id": "ub-disc-throbbing",
+            "label": "throbbing"
+          },
+          {
+            "id": "ub-disc-sharp",
+            "label": "sharp"
+          },
+          {
+            "id": "ub-disc-tightness",
+            "label": "tightness"
+          },
+          {
+            "id": "ub-disc-burning",
+            "label": "burning"
+          },
+          {
+            "id": "ub-disc-stiffness",
+            "label": "stiffness"
+          }
+        ]
+      },
+      "painFrequency": {
+        "id": "painFrequency",
+        "label": "Pain Frequency",
+        "items": [
+          {
+            "id": "ub-freq-occasional",
+            "label": "occasional"
+          },
+          {
+            "id": "ub-freq-intermittent",
+            "label": "intermittent"
+          },
+          {
+            "id": "ub-freq-frequent",
+            "label": "frequent"
+          },
+          {
+            "id": "ub-freq-constant",
+            "label": "constant"
+          }
+        ]
+      },
+      "painMovementChange": {
+        "id": "painMovementChange",
+        "label": "Change in Pain with Movements",
+        "items": [
+          {
+            "id": "ub-mov-inc",
+            "label": "increase in pain with movements of the area"
+          },
+          {
+            "id": "ub-mov-dec",
+            "label": "decrease in pain with movements of the area"
+          },
+          {
+            "id": "ub-mov-none",
+            "label": "no change in pain with movements of the area"
+          }
+        ]
+      },
+      "painTimeInDiscomfort": {
+        "id": "painTimeInDiscomfort",
+        "label": "Amount of Time in Discomfort",
+        "items": [
+          {
+            "id": "ub-time-10-25",
+            "label": "10%-25% of the day"
+          },
+          {
+            "id": "ub-time-25-40",
+            "label": "25%-40% of the day"
+          },
+          {
+            "id": "ub-time-40-50",
+            "label": "40%-50% of the day"
+          },
+          {
+            "id": "ub-time-50-70",
+            "label": "50%-70% of the day"
+          },
+          {
+            "id": "ub-time-70-100",
+            "label": "70%-100% of the day"
+          }
+        ]
+      },
+      "painImprovement": {
+        "id": "painImprovement",
+        "label": "Improvement in Pain",
+        "items": [
+          {
+            "id": "ub-imp-better",
+            "label": "improved since the last visit"
+          },
+          {
+            "id": "ub-imp-none",
+            "label": "no change in pain since the last visit"
+          },
+          {
+            "id": "ub-imp-worse",
+            "label": "worse in pain since the last visit"
+          },
+          {
+            "id": "ub-imp-none-worse",
+            "label": "no change and worse in pain since the last visit"
+          }
+        ]
+      },
+      "procedures": {
+        "id": "procedures",
+        "label": "Procedures",
+        "items": [
+          {
+            "id": "proc-98941",
+            "label": "(98941) CMT"
+          },
+          {
+            "id": "proc-98940",
+            "label": "(98940) CMT — 1-2 regions"
+          },
+          {
+            "id": "proc-98942",
+            "label": "(98942) CMT — 5 regions"
+          },
+          {
+            "id": "proc-97140",
+            "label": "(97140) Manual Therapy"
+          },
+          {
+            "id": "proc-97012",
+            "label": "(97012) Intersegmental Traction"
+          },
+          {
+            "id": "proc-97014",
+            "label": "(97014) Electrical Stimulation"
+          },
+          {
+            "id": "proc-97110",
+            "label": "(97110) Therapeutic Exercise"
+          },
+          {
+            "id": "proc-97112",
+            "label": "(97112) Neuromuscular Reeducation"
+          }
+        ]
+      }
+    },
+    "trees": {
+      "complaints": {
+        "id": "complaints",
+        "label": "Complaints",
+        "tree": [
+          {
+            "id": "vision",
+            "label": "Vision disturbance",
+            "children": [
+              {
+                "id": "vision-blur",
+                "label": "blurring"
+              },
+              {
+                "id": "vision-decline",
+                "label": "decreased acuity"
+              },
+              {
+                "id": "vision-double",
+                "label": "diplopia"
+              }
+            ]
+          },
+          {
+            "id": "pain",
+            "label": "Pain",
+            "children": [
+              {
+                "id": "pain-eye",
+                "label": "in the eye"
+              },
+              {
+                "id": "pain-brow",
+                "label": "around the eye"
+              }
+            ]
+          },
+          {
+            "id": "redness",
+            "label": "Redness"
+          },
+          {
+            "id": "tearing",
+            "label": "Tearing"
+          },
+          {
+            "id": "discharge",
+            "label": "Discharge",
+            "children": [
+              {
+                "id": "discharge-mucus",
+                "label": "mucous"
+              },
+              {
+                "id": "discharge-pus",
+                "label": "purulent"
+              }
+            ]
+          },
+          {
+            "id": "itching",
+            "label": "Itching"
+          },
+          {
+            "id": "photophobia",
+            "label": "Photophobia"
+          },
+          {
+            "id": "floaters",
+            "label": "Floaters"
+          }
+        ]
+      },
+      "lifeAnamnesis": {
+        "id": "lifeAnamnesis",
+        "label": "Life history",
+        "tree": [
+          {
+            "id": "chronic",
+            "label": "Chronic conditions",
+            "children": [
+              {
+                "id": "chronic-dm",
+                "label": "diabetes mellitus"
+              },
+              {
+                "id": "chronic-htn",
+                "label": "hypertension"
+              },
+              {
+                "id": "chronic-thyroid",
+                "label": "thyroid disease"
+              }
+            ]
+          },
+          {
+            "id": "allergy",
+            "label": "Allergy",
+            "children": [
+              {
+                "id": "allergy-drug",
+                "label": "to medications"
+              },
+              {
+                "id": "allergy-season",
+                "label": "seasonal"
+              }
+            ]
+          },
+          {
+            "id": "surgery",
+            "label": "Eye surgery"
+          },
+          {
+            "id": "trauma",
+            "label": "Eye trauma"
+          },
+          {
+            "id": "hereditary",
+            "label": "Family history",
+            "children": [
+              {
+                "id": "hereditary-glaucoma",
+                "label": "glaucoma"
+              },
+              {
+                "id": "hereditary-myopia",
+                "label": "myopia"
+              }
+            ]
+          },
+          {
+            "id": "occupation",
+            "label": "Occupational hazards"
+          },
+          {
+            "id": "normal",
+            "label": "Unremarkable"
+          }
+        ]
+      },
+      "romPain": {
+        "id": "romPain",
+        "label": "ROM Pain",
+        "tree": [
+          {
+            "id": "rom-no-pain",
+            "label": "No pain"
+          },
+          {
+            "id": "rom-flexion",
+            "label": "flexion",
+            "children": [
+              {
+                "id": "rom-flexion-end",
+                "label": "(pain approaching end range)"
+              }
+            ]
+          },
+          {
+            "id": "rom-extension",
+            "label": "extension",
+            "children": [
+              {
+                "id": "rom-extension-end",
+                "label": "(pain approaching end range)"
+              },
+              {
+                "id": "rom-extension-10",
+                "label": "(pain with less than 10-15 degrees of extension)"
+              }
+            ]
+          },
+          {
+            "id": "rom-rlf",
+            "label": "right lateral flexion",
+            "children": [
+              {
+                "id": "rom-rlf-end",
+                "label": "(pain approaching end range)"
+              }
+            ]
+          },
+          {
+            "id": "rom-llf",
+            "label": "left lateral flexion",
+            "children": [
+              {
+                "id": "rom-llf-end",
+                "label": "(pain approaching end range)"
+              }
+            ]
+          },
+          {
+            "id": "rom-rrot",
+            "label": "right rotation",
+            "children": [
+              {
+                "id": "rom-rrot-end",
+                "label": "(pain approaching end range)"
+              }
+            ]
+          },
+          {
+            "id": "rom-lrot",
+            "label": "left rotation",
+            "children": [
+              {
+                "id": "rom-lrot-end",
+                "label": "(pain approaching end range)"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

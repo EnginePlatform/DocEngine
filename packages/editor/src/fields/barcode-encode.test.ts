@@ -39,5 +39,6 @@ describe('barcode-encode', () => {
     assert.ok(block);
     assert.ok(String(block.svg).includes('<svg'));
     assert.equal(block.width, 160);
+    assert.deepEqual(block.margin, [0, 1, 0, 1]);
   });
 });

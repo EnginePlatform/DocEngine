@@ -112,13 +112,27 @@ export function moveFillFieldFocus(holder: any, direction: 1 | -1, getFieldSchem
 
   const next = tokens[nextIndex];
   setFillFieldFocus(next, holder);
-  scrollFillFieldIntoView(next);
+  scrollFillFieldIntoView(next, {
+    bottomInset: FILL_FIELD_AUTO_ADVANCE_BOTTOM_INSET,
+  });
   placeCaretNearFillField(next);
   return next;
 }
 
-/** Extra space below an auto-advanced field so it sits higher when a picker opens. */
-export const FILL_FIELD_AUTO_ADVANCE_BOTTOM_INSET = 168;
+/**
+ * Extra space below a focused/activated fill field so it sits higher in the
+ * editor scroller (picker clearance + last-field gap).
+ */
+export const FILL_FIELD_AUTO_ADVANCE_BOTTOM_INSET = 200;
+
+/**
+ * Voice overlay has no bottom picker. Keep the current field above the
+ * bottom edge so the next rows stay visible.
+ */
+export const FILL_FIELD_VOICE_BOTTOM_INSET = 180;
+
+/** Cap inset vs scrollport height so short hosts do not yank the field to the top. */
+const FILL_FIELD_BOTTOM_INSET_MAX_RATIO = 0.35;
 
 function isScrollableOverflowY(value: string) {
   return value === 'auto' || value === 'scroll' || value === 'overlay';
@@ -135,14 +149,41 @@ function readOverflowY(node: any): string {
   return String(node?.style?.overflowY || node?.style?.overflow || '');
 }
 
+function isDocumentScrollRoot(node: any): boolean {
+  if (!node || typeof document === 'undefined') return false;
+  return (
+    node === document.scrollingElement ||
+    node === document.documentElement ||
+    node === document.body
+  );
+}
+
+function canScrollY(node: any): boolean {
+  return (node?.scrollHeight ?? 0) > (node?.clientHeight ?? 0) + 1;
+}
+
+/**
+ * Prefer DocEngine editor scroll hosts over walking to the Lightning page.
+ */
+function findPreferredEditorScrollParent(token: any): any {
+  if (!token?.closest) return null;
+  const preferred = token.closest(
+    '.design-panel__editor-scroll, .editor-root, .doc-shell',
+  );
+  if (!preferred) return null;
+  if (!isScrollableOverflowY(readOverflowY(preferred))) return null;
+  if (!canScrollY(preferred)) return null;
+  return preferred;
+}
+
 function findFillFieldScrollParent(token: any): any {
+  const preferred = findPreferredEditorScrollParent(token);
+  if (preferred) return preferred;
+
   let node = token?.parentElement ?? null;
   while (node && node !== document.body && node !== document.documentElement) {
     const overflowY = readOverflowY(node);
-    const canScroll =
-      isScrollableOverflowY(overflowY) &&
-      (node.scrollHeight ?? 0) > (node.clientHeight ?? 0) + 1;
-    if (canScroll) return node;
+    if (isScrollableOverflowY(overflowY) && canScrollY(node)) return node;
     node = node.parentElement;
   }
   return typeof document !== 'undefined'
@@ -150,41 +191,63 @@ function findFillFieldScrollParent(token: any): any {
     : null;
 }
 
+function readScrollParentViewportRect(scrollParent: any): {
+  top: number;
+  bottom: number;
+  height: number;
+} {
+  // documentElement.getBoundingClientRect() is the full document — use the
+  // visual viewport so page-level nearest math does not overscroll.
+  if (isDocumentScrollRoot(scrollParent) && typeof window !== 'undefined') {
+    const height = Number(window.innerHeight) || 0;
+    return { top: 0, bottom: height, height };
+  }
+  const rect = scrollParent.getBoundingClientRect();
+  return {
+    top: rect.top,
+    bottom: rect.bottom,
+    height: rect.height || scrollParent.clientHeight || 0,
+  };
+}
+
 /**
- * Scroll a fill token into view.
- * Default matches Tab (`block: 'nearest'`). Pass `bottomInset` (auto-advance) to keep
- * the field a bit higher so pickers are not pinned to the viewport edge.
+ * Scroll a fill token into view by adjusting the scroll parent only.
+ * Never call Element.scrollIntoView — that also scrolls Lightning page
+ * ancestors (record Details jump into view).
+ *
+ * Default is nearest. Pass `bottomInset` (auto-advance) to keep the field a
+ * bit higher in an *editor* scroller. Page/document scroll ignores inset
+ * unless `documentInset` is set — voice fill on a public page scrolls the
+ * document and still needs room below the current field.
  */
 export function scrollFillFieldIntoView(
   token: any,
-  options: { bottomInset?: number } = {},
+  options: { bottomInset?: number; documentInset?: boolean } = {},
 ) {
   if (!token?.isConnected) return;
-  const bottomInset = Math.max(0, Number(options.bottomInset) || 0);
-
-  if (!bottomInset) {
-    try {
-      token.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
-    } catch {
-      token.scrollIntoView?.();
-    }
-    return;
-  }
+  if (!token.getBoundingClientRect) return;
 
   const scrollParent = findFillFieldScrollParent(token);
-  if (!scrollParent?.getBoundingClientRect || !token.getBoundingClientRect) {
-    try {
-      token.scrollIntoView?.({ block: 'center', inline: 'nearest' });
-    } catch {
-      token.scrollIntoView?.();
-    }
-    return;
+  if (!scrollParent || typeof scrollParent.scrollTop !== 'number') return;
+
+  let bottomInset = Math.max(0, Number(options.bottomInset) || 0);
+  const parentRect = readScrollParentViewportRect(scrollParent);
+  const tokenRect = token.getBoundingClientRect();
+
+  // Lightning record pages scroll the document — inset would push the canvas
+  // into Details. Keep nearest-only on document scroll roots unless the
+  // caller opts in (public voice fill).
+  if (isDocumentScrollRoot(scrollParent) && !options.documentInset) {
+    bottomInset = 0;
+  } else if (bottomInset > 0 && parentRect.height > 0) {
+    bottomInset = Math.min(
+      bottomInset,
+      Math.max(0, Math.floor(parentRect.height * FILL_FIELD_BOTTOM_INSET_MAX_RATIO)),
+    );
   }
 
-  const parentRect = scrollParent.getBoundingClientRect();
-  const tokenRect = token.getBoundingClientRect();
   const visibleBottom = parentRect.bottom - bottomInset;
-  const visibleTop = parentRect.top + 12;
+  const visibleTop = parentRect.top + (bottomInset ? 12 : 0);
 
   if (tokenRect.bottom > visibleBottom) {
     scrollParent.scrollTop += tokenRect.bottom - visibleBottom;

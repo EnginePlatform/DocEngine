@@ -29,6 +29,8 @@ const CUSTOM_PAGE_MIN_MM = 20;
 const CUSTOM_PAGE_MAX_MM = 1200;
 const DEFAULT_CUSTOM_WIDTH_MM = 210;
 const DEFAULT_CUSTOM_HEIGHT_MM = 297;
+/** Allow small label stock (e.g. 30×40 mm); was 40 and forced oversized pages. */
+const MIN_PAGE_CONTENT_WIDTH_MM = 10;
 
 /** Clamp custom page dimension (mm); invalid → fallback. */
 export function normalizeCustomPageMm(
@@ -101,7 +103,7 @@ export function resolvePageContentWidthMm(
 ) {
   const { widthMm } = resolvePageFormatSizeMm(pageSetup);
   const [, rightMm, , leftMm] = resolvePageMarginsMm(pageSetup);
-  return Math.max(40, +(widthMm - leftMm - rightMm).toFixed(2));
+  return Math.max(MIN_PAGE_CONTENT_WIDTH_MM, +(widthMm - leftMm - rightMm).toFixed(2));
 }
 
 /** Fill-mode editor window is true page size × this factor (~+10%). */
@@ -133,7 +135,10 @@ export function applyPageFormatCssVars(
   const { widthMm, heightMm } = resolvePageFormatSizeMm(pageSetup);
   const margins = resolvePageMarginsMm(pageSetup);
   const [topMm, rightMm, bottomMm, leftMm] = margins.map((mm) => +(mm * scale).toFixed(2));
-  const contentWidthMm = Math.max(40, widthMm - margins[3] - margins[1]);
+  const contentWidthMm = Math.max(
+    MIN_PAGE_CONTENT_WIDTH_MM,
+    widthMm - margins[3] - margins[1],
+  );
   element.style.setProperty('--doc-page-width', `${+(widthMm * scale).toFixed(2)}mm`);
   element.style.setProperty('--doc-page-min-height', `${+(heightMm * scale).toFixed(2)}mm`);
   element.style.setProperty('--doc-page-margin-top', `${topMm}mm`);

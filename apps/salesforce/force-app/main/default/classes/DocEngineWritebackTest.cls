@@ -155,6 +155,33 @@ private class DocEngineWritebackTest {
   }
 
   @IsTest
+  static void sanitizeElevatedRejectsBlockedFields() {
+    DocEngineWriteback.Result r = new DocEngineWriteback.Result();
+    r.record = new Lead(OwnerId = UserInfo.getUserId());
+    r.appliedFields = new List<String>{ 'OwnerId' };
+    Boolean threw = false;
+    try {
+      DocEngineWriteback.sanitizeElevatedForDml(r, false);
+    } catch (AuraHandledException e) {
+      threw = true;
+    }
+    System.assert(threw, 'Blocked system fields must be rejected');
+  }
+
+  @IsTest
+  static void canInsertElevatedRequiresDefaultlessFields() {
+    System.assertEquals(
+      false,
+      DocEngineWriteback.canInsertElevated(new Lead(Phone = '555-0100')),
+      'Lead create still needs LastName'
+    );
+    System.assertEquals(
+      true,
+      DocEngineWriteback.canInsertElevated(new Lead(LastName = 'Person', Company = 'SafeCo'))
+    );
+  }
+
+  @IsTest
   static void buildPrefillFromExistingLead() {
     Lead lead = new Lead(LastName = 'Prefill', Company = 'Prefill Co');
     insert lead;

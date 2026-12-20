@@ -383,4 +383,108 @@ describe('voice-fill-controller', () => {
 
     controller.destroy();
   });
+
+  it('advances with spoken Next / Siguiente commands', () => {
+    const holder = document.createElement('div');
+    holder.className = 'editor-holder';
+    document.body.appendChild(holder);
+
+    const a = createFieldToken('a', '', 'Field A');
+    const b = createFieldToken('b', '', 'Field B');
+    holder.append(a, b);
+
+    const schemas = {
+      a: { type: 'text', label: 'Field A' },
+      b: { type: 'text', label: 'Field B' },
+    };
+
+    const speech = createStubSpeechAdapter();
+    const controller = createVoiceFillController({
+      holder,
+      getFieldSchemas: () => schemas,
+      speechAdapter: speech,
+      lang: 'en-US',
+    });
+
+    controller.openPanel();
+    controller.selectQuestion('a', a);
+    controller.ingestTranscript('next');
+    assert.equal(controller.getSnapshot().focusedFieldId, 'b');
+    assert.match(controller.getSnapshot().statusMessage, /Next:/i);
+
+    controller.setLanguage('es-ES');
+    controller.ingestTranscript('anterior');
+    assert.equal(controller.getSnapshot().focusedFieldId, 'a');
+    assert.match(controller.getSnapshot().statusMessage, /Previous:/i);
+
+    controller.destroy();
+  });
+
+  it('clears the focused field without advancing', () => {
+    const holder = document.createElement('div');
+    holder.className = 'editor-holder';
+    document.body.appendChild(holder);
+
+    const notes = createFieldToken('notes', 'hello', 'Notes');
+    const next = createFieldToken('nextField', '', 'Next Field');
+    holder.append(notes, next);
+
+    const schemas = {
+      notes: { type: 'text', label: 'Notes' },
+      nextField: { type: 'text', label: 'Next Field' },
+    };
+
+    const speech = createStubSpeechAdapter();
+    const controller = createVoiceFillController({
+      holder,
+      getFieldSchemas: () => schemas,
+      speechAdapter: speech,
+    });
+
+    controller.openPanel();
+    controller.selectQuestion('notes', notes);
+    controller.ingestTranscript('clear');
+    assert.equal(readTokenValue(notes), '');
+    assert.equal(controller.getSnapshot().focusedFieldId, 'notes');
+    assert.match(controller.getSnapshot().statusMessage, /Cleared/i);
+
+    controller.destroy();
+  });
+
+  it('does not treat longer phrases as commands', () => {
+    const holder = document.createElement('div');
+    holder.className = 'editor-holder';
+    document.body.appendChild(holder);
+
+    const allergies = createFieldToken('allergies', [], 'Allergies');
+    holder.appendChild(allergies);
+
+    const schemas = {
+      allergies: {
+        type: 'list',
+        label: 'Allergies',
+        multi: true,
+        items: [
+          { id: 'none', label: 'None' },
+          { id: 'clear', label: 'Clear secretions' },
+        ],
+      },
+    };
+
+    const speech = createStubSpeechAdapter();
+    const controller = createVoiceFillController({
+      holder,
+      getFieldSchemas: () => schemas,
+      speechAdapter: speech,
+    });
+
+    controller.openPanel();
+    controller.selectQuestion('allergies', allergies);
+    controller.ingestTranscript('clear allergies');
+    // Not an exact command — falls through to answer matching (unmatched or free-text).
+    assert.equal(controller.getSnapshot().focusedFieldId, 'allergies');
+    assert.notEqual(readTokenValue(allergies), []);
+
+    controller.destroy();
+  });
 });

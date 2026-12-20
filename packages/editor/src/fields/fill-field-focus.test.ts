@@ -223,27 +223,70 @@ describe('fill-field-focus', () => {
     assert.equal(focus.shouldAdvanceFillFieldAfterPicker({ type: 'text' }), true);
   });
 
-  it('scrollFillFieldIntoView uses nearest scrollIntoView like Tab', async () => {
+  it('scrollFillFieldIntoView nearest adjusts scroll parent without scrollIntoView', async () => {
     const focus = await import('./fill-field-focus.js');
+    const scroller = document.createElement('div');
+    scroller.style.overflowY = 'auto';
+    Object.defineProperty(scroller, 'clientHeight', { value: 200, configurable: true });
+    Object.defineProperty(scroller, 'scrollHeight', { value: 800, configurable: true });
+    let scrollTop = 0;
+    Object.defineProperty(scroller, 'scrollTop', {
+      configurable: true,
+      get() {
+        return scrollTop;
+      },
+      set(value: number) {
+        scrollTop = Number(value) || 0;
+      },
+    });
+
     const token = createFieldToken('a', '', 'A');
-    document.body.appendChild(token);
-    let calledWith: any = null;
-    token.scrollIntoView = ((opts: any) => {
-      calledWith = opts;
+    scroller.append(token);
+    document.body.appendChild(scroller);
+
+    let scrollIntoViewCalled = false;
+    token.scrollIntoView = (() => {
+      scrollIntoViewCalled = true;
     }) as any;
 
+    scroller.getBoundingClientRect = () =>
+      ({
+        top: 0,
+        bottom: 200,
+        left: 0,
+        right: 300,
+        width: 300,
+        height: 200,
+        x: 0,
+        y: 0,
+        toJSON() {},
+      }) as DOMRect;
+    token.getBoundingClientRect = () =>
+      ({
+        top: 220,
+        bottom: 246,
+        left: 20,
+        right: 120,
+        width: 100,
+        height: 26,
+        x: 20,
+        y: 220,
+        toJSON() {},
+      }) as DOMRect;
+
     focus.scrollFillFieldIntoView(token);
-    assert.deepEqual(calledWith, { block: 'nearest', inline: 'nearest' });
-    token.remove();
+    assert.equal(scrollIntoViewCalled, false);
+    assert.equal(scroller.scrollTop, 46);
+    scroller.remove();
   });
 
   it('scrollFillFieldIntoView with bottomInset keeps the field higher in the scroll parent', async () => {
     const focus = await import('./fill-field-focus.js');
     const scroller = document.createElement('div');
     scroller.style.overflowY = 'auto';
-    scroller.style.height = '200px';
+    scroller.style.height = '400px';
     // Force scrollable metrics for linkedom hosts.
-    Object.defineProperty(scroller, 'clientHeight', { value: 200, configurable: true });
+    Object.defineProperty(scroller, 'clientHeight', { value: 400, configurable: true });
     Object.defineProperty(scroller, 'scrollHeight', { value: 800, configurable: true });
     let scrollTop = 0;
     Object.defineProperty(scroller, 'scrollTop', {
@@ -265,25 +308,25 @@ describe('fill-field-focus', () => {
     scroller.getBoundingClientRect = () =>
       ({
         top: 0,
-        bottom: 200,
+        bottom: 400,
         left: 0,
         right: 300,
         width: 300,
-        height: 200,
+        height: 400,
         x: 0,
         y: 0,
         toJSON() {},
       }) as DOMRect;
     token.getBoundingClientRect = () =>
       ({
-        top: 170,
-        bottom: 196,
+        top: 350,
+        bottom: 376,
         left: 20,
         right: 120,
         width: 100,
         height: 26,
         x: 20,
-        y: 170,
+        y: 350,
         toJSON() {},
       }) as DOMRect;
 
@@ -291,8 +334,71 @@ describe('fill-field-focus', () => {
       bottomInset: focus.FILL_FIELD_AUTO_ADVANCE_BOTTOM_INSET,
     });
 
-    // Field bottom 196 > visible bottom (200 - 168 = 32) → scroll down by 164.
-    assert.equal(scroller.scrollTop, 196 - (200 - focus.FILL_FIELD_AUTO_ADVANCE_BOTTOM_INSET));
+    // Inset capped at 35% of 400 = 140 → visible bottom 260; scroll by 376 - 260.
+    const cappedInset = Math.floor(400 * 0.35);
+    assert.equal(scroller.scrollTop, 376 - (400 - cappedInset));
     scroller.remove();
+  });
+
+  it('scrollFillFieldIntoView ignores bottomInset on document scroll roots', async () => {
+    const focus = await import('./fill-field-focus.js');
+    const token = createFieldToken('a', '', 'A');
+    document.body.appendChild(token);
+
+    const root = document.scrollingElement ?? document.documentElement;
+    let scrollTop = 100;
+    Object.defineProperty(root, 'scrollTop', {
+      configurable: true,
+      get() {
+        return scrollTop;
+      },
+      set(value: number) {
+        scrollTop = Number(value) || 0;
+      },
+    });
+    Object.defineProperty(root, 'clientHeight', { value: 800, configurable: true });
+    Object.defineProperty(root, 'scrollHeight', { value: 4000, configurable: true });
+
+    const prevInnerHeight = Object.getOwnPropertyDescriptor(window, 'innerHeight');
+    Object.defineProperty(window, 'innerHeight', { value: 800, configurable: true });
+
+    token.getBoundingClientRect = () =>
+      ({
+        top: 700,
+        bottom: 726,
+        left: 20,
+        right: 120,
+        width: 100,
+        height: 26,
+        x: 20,
+        y: 700,
+        toJSON() {},
+      }) as DOMRect;
+
+    focus.scrollFillFieldIntoView(token, {
+      bottomInset: focus.FILL_FIELD_AUTO_ADVANCE_BOTTOM_INSET,
+    });
+
+    // Nearest only: field bottom 726 is still inside viewport 800 → no scroll.
+    assert.equal(scrollTop, 100);
+
+    focus.scrollFillFieldIntoView(token, {
+      bottomInset: focus.FILL_FIELD_VOICE_BOTTOM_INSET,
+      documentInset: true,
+    });
+    // Voice public page: keep the field above the bottom inset.
+    const voiceInset = Math.min(
+      focus.FILL_FIELD_VOICE_BOTTOM_INSET,
+      Math.floor(800 * 0.35),
+    );
+    assert.equal(scrollTop, 100 + (726 - (800 - voiceInset)));
+    scrollTop = 100;
+
+    if (prevInnerHeight) {
+      Object.defineProperty(window, 'innerHeight', prevInnerHeight);
+    } else {
+      delete (window as any).innerHeight;
+    }
+    token.remove();
   });
 });

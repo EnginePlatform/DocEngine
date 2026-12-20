@@ -472,7 +472,7 @@ const BUILTIN_HANDLERS = [
           <input type="checkbox" data-field="quietZone"${schema.quietZone !== false ? ' checked' : ''} />
           <span>Quiet zone</span>
         </label>
-        <p class="schema-form__hint">Value is entered when filling (or mapped from a scalar payload path). Invalid codes show a placeholder.</p>
+        <p class="schema-form__hint">Value is entered when filling (or mapped from a scalar payload path). For ~30×40 mm labels use custom page size, small margins, and Max width ≈ 70–90.</p>
       `;
     },
     readSchemaFields(host: any) {

@@ -289,6 +289,80 @@ function collectSourceTreePaths(nodes: any) {
   return paths;
 }
 
+/** Paths of unexpanded related/child stubs (do not walk into pending placeholders). */
+function collectLazyStubPaths(nodes: any): string[] {
+  const parents: string[] = [];
+  const children: string[] = [];
+  const walk = (list: any[]) => {
+    for (const node of list ?? []) {
+      if (node?.lazy && node.path) {
+        if (node.type === 'child[]') children.push(String(node.path));
+        else parents.push(String(node.path));
+        continue;
+      }
+      if (Array.isArray(node?.children)) walk(node.children);
+    }
+  };
+  walk(nodes ?? []);
+  // Parents first — birth/demo fields usually live on lookups, not every child list.
+  return [...parents, ...children];
+}
+
+/** Keep Expand all to root relationships only — nested stubs explode into thousands of describes. */
+const SOURCE_EXPAND_ALL_MAX_ROUNDS = 1;
+const SOURCE_EXPAND_ALL_CONCURRENCY = 3;
+const SOURCE_EXPAND_ALL_MAX_PATHS = 48;
+
+function yieldToUi(): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+/**
+ * Drop nested lazy stubs from an expanded branch so Expand all does not render
+ * hundreds of empty "Expand…" placeholders under every related object.
+ */
+function stripNestedLazyStubs(value: any): any {
+  if (Array.isArray(value)) {
+    return value.map((item) => stripNestedLazyStubs(item));
+  }
+  if (!value || typeof value !== 'object') return value;
+  if (value.__lazy === true) return undefined;
+  const out: Record<string, unknown> = {};
+  for (const [key, child] of Object.entries(value)) {
+    const next = stripNestedLazyStubs(child);
+    if (next !== undefined) out[key] = next;
+  }
+  return out;
+}
+
+/** When searching, only keep matching leaves and their ancestors (avoids huge hidden DOM). */
+function pruneTreeForSearch(nodes: any[], query: string): any[] {
+  const q = String(query ?? '')
+    .trim()
+    .toLowerCase();
+  if (!q) return nodes ?? [];
+
+  const out: any[] = [];
+  for (const node of nodes ?? []) {
+    const keyHit = String(node.key ?? '')
+      .toLowerCase()
+      .includes(q);
+    const pathHit = String(node.path ?? '')
+      .toLowerCase()
+      .includes(q);
+    const childHits = Array.isArray(node.children)
+      ? pruneTreeForSearch(node.children, query)
+      : [];
+    if (keyHit || pathHit || childHits.length) {
+      out.push({
+        ...node,
+        children: childHits.length ? childHits : keyHit || pathHit ? node.children : undefined,
+      });
+    }
+  }
+  return out;
+}
+
 
 
 export function createFieldMappingModal({ getTemplate, onSave }: any = {}) {
@@ -494,6 +568,8 @@ export function createFieldMappingModal({ getTemplate, onSave }: any = {}) {
   let resultEditTimer: any = null;
 
   let sourceExpandAll = false;
+  /** Bumped when Expand all is turned off so in-flight expand-all can abort. */
+  let sourceExpandAllGeneration = 0;
 
   /** @type {Set<string>} */
   let sourceExpandedPaths = new Set();
@@ -570,7 +646,12 @@ export function createFieldMappingModal({ getTemplate, onSave }: any = {}) {
 
       }
 
-      const tree = mapTreeNodesForDisplay(buildSourcePayloadTree(sample), sample);
+      const searchQuery = String(sourceSearchEl.value ?? '');
+      let tree = mapTreeNodesForDisplay(buildSourcePayloadTree(sample), sample);
+      // Prune before HTML when searching — hiding thousands of nodes still freezes the tab.
+      if (searchQuery.trim()) {
+        tree = pruneTreeForSearch(tree, searchQuery);
+      }
 
       const validPaths = collectSourceTreePaths(tree);
       sourceExpandedPaths = new Set(
@@ -581,14 +662,14 @@ export function createFieldMappingModal({ getTemplate, onSave }: any = {}) {
       );
 
       sourceTreeEl.innerHTML = renderSourceSchemaTree(tree, {
-        expandAll: sourceExpandAll,
+        expandAll: sourceExpandAll || !!searchQuery.trim(),
         expandedPaths: sourceExpandedPaths,
         collapsedPaths: sourceCollapsedPaths,
         expandingPaths: sourceExpandingPaths,
       });
 
       wireSourceTreeInteractions();
-      filterSourceTree(sourceSearchEl.value);
+      filterSourceTree(searchQuery);
       updatePathHelperPaths();
 
     } catch (err: any) {
@@ -638,6 +719,100 @@ export function createFieldMappingModal({ getTemplate, onSave }: any = {}) {
       sourceExpandingPaths.delete(path);
       renderSourceTree();
       refreshResolvedPreview();
+    }
+  }
+
+  /**
+   * Fetch root-level lazy related/child stubs in small batches (keeps UI responsive),
+   * then re-apply search over the expanded tree.
+   */
+  async function expandAllLazyRelated() {
+    if (!onExpandSourcePath || !sourceExpandAll) return;
+
+    const generation = sourceExpandAllGeneration;
+    const errors: string[] = [];
+    const workingSample = parseSourceSample();
+    if (!workingSample) return;
+
+    sourceExpandAllEl.disabled = true;
+
+    try {
+      for (let round = 0; round < SOURCE_EXPAND_ALL_MAX_ROUNDS; round++) {
+        if (!sourceExpandAll || generation !== sourceExpandAllGeneration) return;
+
+        const tree = mapTreeNodesForDisplay(
+          buildSourcePayloadTree(workingSample),
+          workingSample,
+        );
+        let lazyPaths = collectLazyStubPaths(tree);
+        if (!lazyPaths.length) break;
+        if (lazyPaths.length > SOURCE_EXPAND_ALL_MAX_PATHS) {
+          lazyPaths = lazyPaths.slice(0, SOURCE_EXPAND_ALL_MAX_PATHS);
+        }
+
+        for (let i = 0; i < lazyPaths.length; i += SOURCE_EXPAND_ALL_CONCURRENCY) {
+          if (!sourceExpandAll || generation !== sourceExpandAllGeneration) return;
+
+          const batch = lazyPaths.slice(i, i + SOURCE_EXPAND_ALL_CONCURRENCY);
+          for (const path of batch) sourceExpandingPaths.add(path);
+          // Avoid full re-render every batch while expanding — only mark loading on next paint.
+          if (i === 0) renderSourceTree();
+          await yieldToUi();
+
+          const results = await Promise.all(
+            batch.map(async (path) => {
+              try {
+                const branch = await onExpandSourcePath(path);
+                if (branch == null) {
+                  throw new Error('No fields returned for ' + path);
+                }
+                return { path, branch: stripNestedLazyStubs(branch), error: null as string | null };
+              } catch (err: any) {
+                const message = err instanceof Error ? err.message : String(err);
+                return { path, branch: null as unknown, error: message };
+              }
+            }),
+          );
+
+          for (const path of batch) sourceExpandingPaths.delete(path);
+
+          if (!sourceExpandAll || generation !== sourceExpandAllGeneration) return;
+
+          for (const { path, branch, error } of results) {
+            if (error || branch == null) {
+              if (error) errors.push(error);
+              continue;
+            }
+            setPayloadByPath(workingSample, path, branch);
+            sourceCollapsedPaths.delete(path);
+            sourceExpandedPaths.add(path);
+          }
+
+          // Sync + paint after each batch so search results appear progressively.
+          syncSourceJsonFromSample(workingSample);
+          renderSourceTree();
+          await yieldToUi();
+        }
+      }
+
+      if (!sourceExpandAll || generation !== sourceExpandAllGeneration) return;
+
+      syncSourceJsonFromSample(workingSample);
+      renderSourceTree();
+      refreshResolvedPreview();
+
+      if (errors.length) {
+        sourceTreeEl.insertAdjacentHTML(
+          'afterbegin',
+          `<p class="modal__status modal__status--error">${escapeHtml(errors[0]!)}${
+            errors.length > 1 ? ` (+${errors.length - 1} more)` : ''
+          }</p>`,
+        );
+      }
+    } finally {
+      if (generation === sourceExpandAllGeneration) {
+        sourceExpandAllEl.disabled = false;
+      }
     }
   }
 
@@ -1101,15 +1276,29 @@ export function createFieldMappingModal({ getTemplate, onSave }: any = {}) {
 
 
 
-  sourceSearchEl.addEventListener('input', () => filterSourceTree(sourceSearchEl.value));
+  let sourceSearchTimer: ReturnType<typeof setTimeout> | null = null;
+  sourceSearchEl.addEventListener('input', () => {
+    if (sourceSearchTimer) clearTimeout(sourceSearchTimer);
+    // Rebuild pruned tree — filter-only still freezes on huge Expand-all DOMs.
+    sourceSearchTimer = setTimeout(() => {
+      sourceSearchTimer = null;
+      renderSourceTree();
+    }, 120);
+  });
 
   sourceExpandAllEl.addEventListener('change', () => {
     sourceExpandAll = sourceExpandAllEl.checked;
     if (!sourceExpandAll) {
+      sourceExpandAllGeneration += 1;
+      sourceExpandAllEl.disabled = false;
       sourceExpandedPaths.clear();
       sourceCollapsedPaths.clear();
+      sourceExpandingPaths.clear();
+      renderSourceTree();
+      return;
     }
     renderSourceTree();
+    void expandAllLazyRelated();
   });
 
 

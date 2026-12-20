@@ -178,29 +178,23 @@ public with sharing class DocEngineWriteback {
   }
 
   /**
-   * Applies the subscriber's field-security boundary without requiring Guest
-   * object CRUD. Any mapped value removed by FLS is rejected rather than
-   * silently producing a partial privileged write.
+   * Prepares an elevated public-form write for SYSTEM_MODE DML.
+   * Guest FLS is not the authorization boundary: the validated token and the
+   * pinned mapping allowlist are. stripInaccessible would drop mapped fields
+   * the Guest user cannot edit and reject an otherwise valid submit.
+   * forUpdate is retained for callers; create vs update is enforced at DML.
    */
   public static SObject sanitizeElevatedForDml(Result result, Boolean forUpdate) {
     if (result == null || result.record == null) {
       throw new AuraHandledException('Writeback record is required.');
     }
-    AccessType accessType = forUpdate == true
-      ? AccessType.UPDATABLE
-      : AccessType.CREATABLE;
-    SObjectAccessDecision decision = Security.stripInaccessible(
-      accessType,
-      new List<SObject>{ result.record },
-      false
-    );
-    Set<String> removed = new Set<String>();
-    for (Set<String> names : decision.getRemovedFields().values()) {
-      removed.addAll(names);
-    }
     Set<String> appliedUpper = new Set<String>();
-    for (String fieldName : result.appliedFields) {
-      appliedUpper.add(fieldName.toUpperCase());
+    if (result.appliedFields != null) {
+      for (String fieldName : result.appliedFields) {
+        if (String.isNotBlank(fieldName)) {
+          appliedUpper.add(fieldName.toUpperCase());
+        }
+      }
     }
     for (String fieldName : result.record.getPopulatedFieldsAsMap().keySet()) {
       if (!appliedUpper.contains(fieldName.toUpperCase())) {
@@ -209,18 +203,88 @@ public with sharing class DocEngineWriteback {
         );
       }
     }
-    for (String fieldName : removed) {
-      if (appliedUpper.contains(fieldName.toUpperCase())) {
-        throw new AuraHandledException(
-          'Public form writeback field is not permitted by field security: ' + fieldName + '.'
-        );
+
+    Schema.SObjectType sobjectType = result.record.getSObjectType();
+    Map<String, Schema.SObjectField> fieldMap = sobjectType.getDescribe().fields.getMap();
+    if (result.appliedFields != null) {
+      for (String fieldName : result.appliedFields) {
+        if (String.isBlank(fieldName)) {
+          continue;
+        }
+        if (BLOCKED_FIELDS.contains(fieldName.toUpperCase())) {
+          throw new AuraHandledException(
+            'Public form writeback field is not permitted: ' + fieldName + '.'
+          );
+        }
+        Schema.SObjectField token = fieldMap.get(fieldName);
+        if (token == null) {
+          throw new AuraHandledException('Unknown writeback field: ' + fieldName + '.');
+        }
+        Schema.DescribeFieldResult fd = token.getDescribe();
+        if (
+          BLOCKED_FIELDS.contains(fd.getName().toUpperCase()) ||
+          fd.isCalculated() ||
+          fd.isAutoNumber()
+        ) {
+          throw new AuraHandledException(
+            'Public form writeback field is not permitted: ' + fd.getName() + '.'
+          );
+        }
       }
     }
-    List<SObject> safe = decision.getRecords();
-    if (safe == null || safe.isEmpty()) {
-      throw new AuraHandledException('Public form writeback was rejected by field security.');
+    return result.record;
+  }
+
+  /**
+   * True when the mapped row can be inserted without relying on Guest FLS.
+   * Required fields that Salesforce does not default must already be present.
+   */
+  public static Boolean canInsertElevated(SObject row) {
+    return missingRequiredCreateFields(row).isEmpty();
+  }
+
+  @TestVisible
+  static List<String> missingRequiredCreateFields(SObject row) {
+    List<String> missing = new List<String>();
+    if (row == null) {
+      return missing;
     }
-    return safe[0];
+    Set<String> populatedUpper = new Set<String>();
+    for (String fieldName : row.getPopulatedFieldsAsMap().keySet()) {
+      populatedUpper.add(fieldName.toUpperCase());
+    }
+    Map<String, Schema.SObjectField> fieldMap = row.getSObjectType().getDescribe().fields.getMap();
+    Boolean hasLastName = fieldMap.containsKey('LastName');
+    Set<String> seen = new Set<String>();
+    for (Schema.SObjectField token : fieldMap.values()) {
+      Schema.DescribeFieldResult fd = token.getDescribe();
+      String api = fd.getName();
+      if (!seen.add(api.toUpperCase())) {
+        continue;
+      }
+      // Compound Name is derived from LastName on Lead/Contact/Person Account.
+      if (fd.isNameField() && hasLastName) {
+        continue;
+      }
+      // Guest describe can report OwnerId as required and not defaulted.
+      // Salesforce assigns owner on insert; writeback never maps these fields.
+      if (BLOCKED_FIELDS.contains(api.toUpperCase())) {
+        continue;
+      }
+      // Do not use isCreateable(): Guest describe follows Guest FLS.
+      if (
+        fd.isNillable() ||
+        fd.isDefaultedOnCreate() ||
+        fd.isAutoNumber() ||
+        fd.isCalculated()
+      ) {
+        continue;
+      }
+      if (!populatedUpper.contains(api.toUpperCase())) {
+        missing.add(api);
+      }
+    }
+    return missing;
   }
 
   @TestVisible

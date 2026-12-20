@@ -34,6 +34,8 @@ export default class DocEnginePublicForm extends LightningElement {
   _pdfFilename = 'document.pdf';
   _pendingInit = false;
   _prefill = null;
+  _pendingDestroy = null;
+  _voiceRailObserver = null;
 
   @wire(CurrentPageReference)
   wiredPageRef(ref) {
@@ -62,20 +64,45 @@ export default class DocEnginePublicForm extends LightningElement {
   }
 
   renderedCallback() {
+    if (this._pendingDestroy) {
+      const editor = this._pendingDestroy;
+      this._pendingDestroy = null;
+      this._stopVoiceRailWatch();
+      try {
+        if (editor && typeof editor.destroy === 'function') {
+          editor.destroy();
+        }
+      } catch (e) {
+        // Thank-you view is already showing; editor teardown is best-effort.
+      }
+    }
     if (!this._pendingInit || !this.showEditor) {
       return;
     }
     const editorRoot = this.template.querySelector('.editor-root');
     const stickyChrome = this.template.querySelector('.sticky-chrome');
     const docActions = this.template.querySelector('.doc-actions');
-    if (!editorRoot || !stickyChrome || !docActions) {
+    const voiceFillRail = this.template.querySelector('.voice-fill-rail');
+    if (!editorRoot || !stickyChrome || !docActions || !voiceFillRail) {
       return;
     }
     this._pendingInit = false;
-    this._mountEditor(editorRoot, stickyChrome, docActions);
+    this._mountEditor(editorRoot, stickyChrome, docActions, voiceFillRail);
   }
 
   disconnectedCallback() {
+    if (this._pendingDestroy) {
+      const editor = this._pendingDestroy;
+      this._pendingDestroy = null;
+      try {
+        if (editor && typeof editor.destroy === 'function') {
+          editor.destroy();
+        }
+      } catch (e) {
+        // ignore
+      }
+    }
+    this._stopVoiceRailWatch();
     this._destroyEditor();
   }
 
@@ -88,7 +115,11 @@ export default class DocEnginePublicForm extends LightningElement {
   }
 
   async handleSubmit() {
-    if (this.submitDisabled || !this._editor) {
+    if (this.submitDisabled) {
+      return;
+    }
+    if (!this._editor) {
+      this.statusMessage = 'The form is still loading. Wait until the note appears, then submit.';
       return;
     }
     this.editorBusy = true;
@@ -127,10 +158,18 @@ export default class DocEnginePublicForm extends LightningElement {
       if (result && result.pdfWarning) {
         this.thankYouMessage += ' (File attach warning: document was still saved.)';
       }
-      this._destroyEditor();
+      // Switch to the thank-you view before tearing down the editor. Destroying
+      // first rewrites the manual editor DOM and leaves the form shell on screen.
+      this._pendingDestroy = this._editor;
+      this._editor = null;
       this.showEditor = false;
       this.submitted = true;
       this.statusMessage = '';
+      try {
+        window.scrollTo(0, 0);
+      } catch (e) {
+        // Thank-you view is enough even if the host page cannot scroll.
+      }
     } catch (err) {
       this.statusMessage = '';
       this.errorMessage = '';
@@ -171,7 +210,7 @@ export default class DocEnginePublicForm extends LightningElement {
     }
   }
 
-  async _mountEditor(editorRoot, stickyChrome, docActions) {
+  async _mountEditor(editorRoot, stickyChrome, docActions, voiceFillRail) {
     try {
       this._editor = createDocEditor({
         holder: editorRoot,
@@ -184,9 +223,16 @@ export default class DocEnginePublicForm extends LightningElement {
         imageUpload: null,
         pdfAvailable: false,
         generatePdfBlob: null,
-        onShareDocument: null
+        onShareDocument: null,
+        // Keep the manual holder in place. Without a rail, the editor wraps
+        // and moves it, and the thank-you render after Submit does not stick.
+        ui: {
+          voiceFillParent: voiceFillRail
+        }
       });
       await this._editor.ready;
+      this._expandPublicFormLayout(editorRoot);
+      this._watchVoiceRail(voiceFillRail);
 
       if (this._prefill && typeof this._editor.load === 'function') {
         try {
@@ -201,7 +247,62 @@ export default class DocEnginePublicForm extends LightningElement {
     }
   }
 
+  /**
+   * createDocEditor wraps the holder in .voice-fill-layout (flex: 1 1 0; min-height: 0).
+   * On this public page the parent has no fixed height, so the editor collapses unless
+   * the layout is allowed to grow with the document.
+   */
+  _expandPublicFormLayout(editorRoot) {
+    if (!editorRoot) {
+      return;
+    }
+    const layout = editorRoot.closest('.voice-fill-layout, .fill-workspace');
+    if (layout) {
+      layout.style.flex = 'none';
+      layout.style.minHeight = 'auto';
+      layout.style.height = 'auto';
+      layout.style.maxHeight = 'none';
+      layout.style.overflow = 'visible';
+    }
+    editorRoot.style.flex = 'none';
+    editorRoot.style.minHeight = '280px';
+    editorRoot.style.height = 'auto';
+    editorRoot.style.maxHeight = 'none';
+    editorRoot.style.overflow = 'visible';
+  }
+
+  _watchVoiceRail(rail) {
+    this._stopVoiceRailWatch();
+    if (!rail) {
+      return;
+    }
+    const sync = () => {
+      const open =
+        rail.isConnected &&
+        !rail.hidden &&
+        !rail.classList.contains('is-voice-fill-hidden');
+      this.template.host.classList.toggle('is-voice-open', open);
+    };
+    sync();
+    this._voiceRailObserver = new MutationObserver(sync);
+    this._voiceRailObserver.observe(rail, {
+      attributes: true,
+      attributeFilter: ['hidden', 'class']
+    });
+  }
+
+  _stopVoiceRailWatch() {
+    if (this._voiceRailObserver) {
+      this._voiceRailObserver.disconnect();
+      this._voiceRailObserver = null;
+    }
+    if (this.template && this.template.host) {
+      this.template.host.classList.remove('is-voice-open');
+    }
+  }
+
   _destroyEditor() {
+    this._stopVoiceRailWatch();
     if (this._editor && typeof this._editor.destroy === 'function') {
       try {
         this._editor.destroy();

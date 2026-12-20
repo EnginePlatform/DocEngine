@@ -1095,6 +1095,10 @@ body:has(.page > .design-shell:not(.design-shell--active)) {
   z-index: 50000;
 }
 
+.modal-overlay--preview {
+  z-index: 100000;
+}
+
 .modal-overlay--field-mapping .modal--field-mapping,
 .modal-overlay--field-mapping .field-mapping-panel,
 .modal-overlay--field-mapping .field-mapping-panel__preview,
@@ -1186,7 +1190,7 @@ body:has(.page > .design-shell:not(.design-shell--active)) {
 /* Document preview — fill the Lightning modal shell (not the narrow page column) */
 .modal-overlay--contained.modal-overlay--preview {
   background: rgba(15, 23, 42, 0.35);
-  z-index: 100;
+  z-index: 100000;
   align-items: center;
   justify-content: center;
   padding: 1.25rem 1.5rem;
@@ -1970,6 +1974,34 @@ body.design-mode .ce-block--selected .ce-block__content {
   width: 100%;
 }
 
+/* Shrink Lightning modal overlay padding when DocEngine fill is open */
+.slds-modal {
+  padding: 8px !important;
+}
+.slds-modal__container {
+  margin: 0 auto !important;
+  max-height: calc(100vh - 16px) !important;
+  width: calc(100% - 16px) !important;
+  max-width: none !important;
+}
+
+/* Voice open: full host width so the overlay can sit in the right gutter */
+.doc-shell.doc-shell--fill-page:has(.fill-workspace--voice-open),
+.doc-shell:has(.fill-workspace--voice-open),
+.page.page--fill-page:has(.fill-workspace--voice-open),
+.page:has(.fill-workspace--voice-open) {
+  max-width: 100%;
+  margin-inline: 0;
+}
+
+.doc-shell.doc-shell--fill-page .chrome-row,
+.doc-shell.doc-shell--fill-page .scenario-row {
+  width: 100%;
+  max-width: min(100%, calc(var(--doc-page-width, 231mm) + 4rem));
+  margin-inline: auto;
+  box-sizing: border-box;
+}
+
 .design-shell:not(.design-shell--active) .design-panel__toolbar {
   background: var(--me-surface-50);
 }
@@ -2010,7 +2042,24 @@ body.design-mode .ce-block--selected .ce-block__content {
 
 .doc-shell .editor-holder--fill-page .codex-editor__redactor,
 .editor-holder--fill-page .codex-editor__redactor {
-  padding: 0 !important;
+  /* Keep side/top flush with page margins; leave bottom scroll room so last
+     fill fields can sit above pickers / viewport edge. */
+  padding: 0 0 var(--doc-fill-field-bottom-gap, 200px) !important;
+}
+
+/* Same gap when not using fill-page chrome (compact hosts). */
+.editor-holder--show-fields:not(.editor-holder--fill-page) .codex-editor__redactor {
+  padding-bottom: var(--doc-fill-field-bottom-gap, 200px);
+}
+
+/*
+ * Voice overlay has no bottom picker chrome — shrink the fill bottom gap so
+ * focusing fields does not leave a large empty band under the document.
+ */
+.fill-workspace--voice-open,
+.voice-fill-layout--open,
+.design-shell.design-shell--voice-fill {
+  --doc-fill-field-bottom-gap: 64px;
 }
 
 .doc-editor-host__actions {

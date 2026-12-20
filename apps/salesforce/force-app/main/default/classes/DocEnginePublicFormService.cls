@@ -3,7 +3,7 @@
  * Bypasses sharing so Guest User can submit; DML uses SYSTEM_MODE with allowlisted fields
  * from DocEngineWriteback. Do not expose this class to LWC — call via PublicFormController.
  */
-public with sharing class DocEnginePublicFormService {
+public without sharing class DocEnginePublicFormService {
   public static final String DEFAULT_SITE_PATH = '/s/docengine-form';
   public static final Integer DOCUMENT_JSON_MAX = 131072;
 
@@ -235,12 +235,17 @@ public with sharing class DocEnginePublicFormService {
         Database.update(row, AccessLevel.SYSTEM_MODE);
       }
     } else if (!wb.appliedFields.isEmpty() && wb.record != null) {
-      // Optional writeback — Create works with Document JSON only when nothing maps.
+      // Optional writeback — Create works with Document JSON only when nothing maps,
+      // or when the mapped values cannot satisfy required create fields.
       SObject row = DocEngineWriteback.sanitizeElevatedForDml(wb, false);
-      Database.insert(row, AccessLevel.SYSTEM_MODE);
-      parentId = (Id) row.get('Id');
-      if (parentId == null) {
-        throw auraError('Record create did not return an Id.');
+      if (DocEngineWriteback.canInsertElevated(row)) {
+        Database.insert(row, AccessLevel.SYSTEM_MODE);
+        parentId = (Id) row.get('Id');
+        if (parentId == null) {
+          throw auraError('Record create did not return an Id.');
+        }
+      } else {
+        parentId = null;
       }
     } else {
       parentId = null;

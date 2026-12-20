@@ -35,15 +35,19 @@ function buildBwipOptions(text: string, options: BarcodeEncodeOptions = {}) {
   const includetext = options.displayValue !== false && symbology !== 'qr';
   const height = Number(options.height) > 0 ? Number(options.height) : 10;
   const scale = symbology === 'qr' ? 3 : 2;
-  const padding = options.quietZone === false ? 0 : 10;
+  // Keep horizontal quiet zone for scanners; avoid tall empty bands above/below bars
+  // (symmetric paddingheight made small labels look sparse / forced oversized pages).
+  const quietZone = options.quietZone !== false;
+  const paddingX = quietZone ? 10 : 0;
+  const paddingY = quietZone ? 1 : 0;
 
   const opts: Record<string, unknown> = {
     bcid,
     text: String(text),
     scale,
     includetext,
-    paddingwidth: padding,
-    paddingheight: padding,
+    paddingwidth: paddingX,
+    paddingheight: paddingY,
   };
   if (symbology !== 'qr') opts.height = height;
   return opts;
@@ -142,6 +146,6 @@ export function barcodeValueToPdfBlock(
   return {
     svg: encoded.svg,
     width: Math.min(maxWidth, 515),
-    margin: [0, 4, 0, 4],
+    margin: [0, 1, 0, 1],
   };
 }

@@ -205,6 +205,7 @@ public with sharing class DocEngineFormLinkController {
           'Example: https://yourorg.my.site.com'
       );
     }
+    assertSiteBasePath(normalized);
     DocEngine_Settings__c settings = DocEngine_Settings__c.getOrgDefaults();
     if (settings.Id == null) {
       settings = new DocEngine_Settings__c();
@@ -418,15 +419,57 @@ public with sharing class DocEngineFormLinkController {
     while (base.endsWith('/')) {
       base = base.substring(0, base.length() - 1);
     }
-    // Accidental full form URL pasted as base — trim path.
-    Integer marker = base.indexOf('/s/docengine-form');
-    if (marker > 0) {
-      base = base.substring(0, marker);
+    // Accidental full form URL pasted as base — trim /s/... page path.
+    String lower = base.toLowerCase();
+    Integer sMarker = lower.indexOf('/s/');
+    if (sMarker > 0) {
+      base = base.substring(0, sMarker);
       while (base.endsWith('/')) {
         base = base.substring(0, base.length() - 1);
       }
     }
     return String.isBlank(base) ? null : base;
+  }
+
+  /**
+   * Reject a path that is not an Experience site prefix (e.g. template name /soap-note).
+   */
+  @TestVisible
+  private static void assertSiteBasePath(String normalized) {
+    if (String.isBlank(normalized)) {
+      return;
+    }
+    String path;
+    try {
+      path = new Url(normalized).getPath();
+    } catch (Exception e) {
+      throw DocEnginePublicFormService.auraError('Enter a valid Experience site URL.');
+    }
+    if (String.isBlank(path) || path == '/') {
+      return;
+    }
+    String prefix = path.startsWith('/') ? path.substring(1) : path;
+    if (prefix.endsWith('/')) {
+      prefix = prefix.substring(0, prefix.length() - 1);
+    }
+    if (String.isBlank(prefix) || !prefix.contains('/')) {
+      try {
+        List<SObject> networks = Database.query(
+          'SELECT UrlPathPrefix FROM Network WHERE UrlPathPrefix = :prefix LIMIT 1'
+        );
+        if (!networks.isEmpty()) {
+          return;
+        }
+      } catch (Exception e) {
+        // Network may be unavailable; fall through to the error below only when query works.
+        return;
+      }
+    }
+    throw DocEnginePublicFormService.auraError(
+      'No Experience Cloud site uses path /' +
+        prefix +
+        '. Save the published site URL only, for example https://yourorg.my.site.com or https://yourorg.my.site.com/docengine.'
+    );
   }
 
   /**

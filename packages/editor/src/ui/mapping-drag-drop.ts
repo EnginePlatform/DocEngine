@@ -226,6 +226,7 @@ function resolveSectionHeaderDropTarget(target: any, container: any) {
  *   getRegistry: () => { getFieldSchemas: () => Record<string, import('../types.d.ts').FieldSchema>; getBlocks?: () => import('../types.d.ts').EditorBlock[] };
  *   onAssignRules: (rules: import('../types.d.ts').FieldMappingRule[]) => void;
  *   getMappingRules?: () => import('../types.d.ts').FieldMappingRule[];
+ *   getSourceSample?: () => unknown;
  * }} options
  */
 export function wireMappingDragDrop(container: any, options: any = {}) {
@@ -344,6 +345,7 @@ export function wireMappingDragDrop(container: any, options: any = {}) {
           childFieldIds: fieldTarget.childFieldIds,
           bulkChild: fieldTarget.bulkChild,
           sourceType: meta?.type,
+          sourceSample: options.getSourceSample?.() ?? null,
         });
         if (!rules.length) return;
 

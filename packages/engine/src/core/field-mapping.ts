@@ -1287,10 +1287,13 @@ function resolveChildPathNamesFromIds( parentFieldId: any, childFieldIds: any, f
 
 /**
  * Strip array index from a dragged source path and derive the table array base path.
+ * Nested M2O / lookup columns (`items.destination.code`) walk back to the real array
+ * when `payload` is provided, instead of treating the related object as the array.
  * @param {string} sourcePath
+ * @param {unknown} [payload]
  * @returns {{ sourcePath: string; sourceArrayPath: string }}
  */
-export function normalizeTableColumnSourcePath( sourcePath: any) {
+export function normalizeTableColumnSourcePath( sourcePath: any, payload?: unknown) {
   const { path, dateFormat } = parseMappingSourcePath(sourcePath);
   const raw = canonicalizeStoredMappingPath(path || String(sourcePath ?? '').trim());
   const indexMatch = raw.match(/^(.*)\[\d+\](.*)$/);
@@ -1304,9 +1307,16 @@ export function normalizeTableColumnSourcePath( sourcePath: any) {
     sourceArrayPath = lastDot > 0 ? raw.slice(0, lastDot) : raw;
     normalizedPath = raw;
   }
+  sourceArrayPath = canonicalizeStoredMappingPath(sourceArrayPath);
+  if (payload != null && typeof payload === 'object' && sourceArrayPath) {
+    const coerced = coerceToExistingArrayPath(sourceArrayPath, payload);
+    if (coerced) {
+      sourceArrayPath = canonicalizeStoredMappingPath(coerced);
+    }
+  }
   return {
     sourcePath: dateFormat ? `${normalizedPath}#${dateFormat}` : normalizedPath,
-    sourceArrayPath: canonicalizeStoredMappingPath(sourceArrayPath),
+    sourceArrayPath,
   };
 }
 
@@ -2010,6 +2020,10 @@ function buildSectionsFromRules(
     let sourceArrayPath =
       healedRules.find((rule: any) => rule.sourceArrayPath)?.sourceArrayPath ??
       inferSourceArrayPathFromColumnRules(healedRules);
+    if (payload && sourceArrayPath && isAbsoluteMappingPath(sourceArrayPath)) {
+      const coerced = coerceToExistingArrayPath(sourceArrayPath, payload);
+      if (coerced) sourceArrayPath = coerced;
+    }
     const sectionSourcePath = sectionIsSourced
       ? sectionSources.get(section)
       : undefined;
@@ -2028,6 +2042,10 @@ function buildSectionsFromRules(
         itemPath = toRelativeItemPath(itemPath, sectionSourcePath);
       }
       let ruleArrayPath = String(rule.sourceArrayPath ?? sourceArrayPath ?? '').trim();
+      if (payload && ruleArrayPath && isAbsoluteMappingPath(ruleArrayPath)) {
+        const coercedRule = coerceToExistingArrayPath(ruleArrayPath, payload);
+        if (coercedRule) ruleArrayPath = coercedRule;
+      }
       if (sectionSourcePath && isAbsoluteMappingPath(ruleArrayPath)) {
         ruleArrayPath = toRelativeItemPath(ruleArrayPath, sectionSourcePath);
       }
@@ -2132,10 +2150,11 @@ function putSourceKeyFirstDeep(value: any): unknown {
 export function buildMappingResultFromRules(rules: any, template: any = {}) {
   const blocks = template?.blocks ?? [];
   const fieldSchemas = template?.fieldSchemas ?? {};
+  const payload = template?.sourceSample ?? template?.payload ?? null;
   return {
     kind: 'field',
     version: IO_VERSION,
-    sections: buildSectionsFromRules(rules, false, null, fieldSchemas, blocks),
+    sections: buildSectionsFromRules(rules, false, payload, fieldSchemas, blocks),
   };
 }
 
@@ -2578,11 +2597,11 @@ export function createMappingRuleFromDrop( fieldId: any, sourcePath: any, blocks
  * @param {string} sourcePath
  * @param {import('../types.d.ts').EditorBlock[]} blocks
  * @param {Record<string, import('../types.d.ts').FieldSchema>} fieldSchemas
- * @param {{ childFieldIds?: string[]; bulkChild?: boolean }} [options]
+ * @param {{ childFieldIds?: string[]; bulkChild?: boolean; sourceType?: string; sourceSample?: unknown }} [options]
  * @returns {import('../types.d.ts').FieldMappingRule[]}
  */
 export function createMappingRulesFromDrop( fieldId: any, sourcePath: any, blocks: any, fieldSchemas: any, options: any = {}) {
-  const { childFieldIds = [], bulkChild = false, sourceType = '' } = options;
+  const { childFieldIds = [], bulkChild = false, sourceType = '', sourceSample = null } = options;
   const dropType = String(sourceType ?? '').trim().toLowerCase();
   sourcePath = canonicalizeStoredMappingPath(sourcePath) || String(sourcePath ?? '').trim();
 
@@ -2594,7 +2613,7 @@ export function createMappingRulesFromDrop( fieldId: any, sourcePath: any, block
     const target = resolveFieldMappingTarget(cellRef.tableFieldId, blocks, fieldSchemas);
     if (!target) return [];
 
-    const normalized = normalizeTableColumnSourcePath(sourcePath);
+    const normalized = normalizeTableColumnSourcePath(sourcePath, sourceSample);
     // Dropping a whole array onto a cell must project onto table columns
     // (`$values` → column_1: $name), not bind the array into one column.
     if (dropType === 'array') {
@@ -2624,7 +2643,7 @@ export function createMappingRulesFromDrop( fieldId: any, sourcePath: any, block
   if (parentSchema?.type === 'pivotTable') {
     const target = resolveFieldMappingTarget(fieldId, blocks, fieldSchemas);
     if (!target) return [];
-    const normalized = normalizeTableColumnSourcePath(sourcePath);
+    const normalized = normalizeTableColumnSourcePath(sourcePath, sourceSample);
     const arrayPath = normalized.sourceArrayPath || normalized.sourcePath || sourcePath;
     return [
       {

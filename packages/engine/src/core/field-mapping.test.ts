@@ -34,6 +34,7 @@ import {
   isSectionSourceRule,
   applySectionSourceRepeatable,
   resolvePathForSectionItem,
+  normalizeTableColumnSourcePath,
 } from './field-mapping.js';
 import {
   applyDocumentValues,
@@ -1852,6 +1853,96 @@ describe('section _source mapping', () => {
       { column_1: 'value2' },
       { column_1: 'value3' },
     ]);
+  });
+
+  it('normalizeTableColumnSourcePath walks nested M2O columns back to the array', () => {
+    const payload = {
+      work_order_item_worklist: [
+        { destination: { code: 'DX' }, item: { allocation: 3 } },
+      ],
+    };
+    assert.deepEqual(
+      normalizeTableColumnSourcePath('work_order_item_worklist.destination.code', payload),
+      {
+        sourcePath: 'work_order_item_worklist.destination.code',
+        sourceArrayPath: 'work_order_item_worklist',
+      },
+    );
+    assert.deepEqual(
+      normalizeTableColumnSourcePath('work_order_item_worklist.item.allocation', payload),
+      {
+        sourcePath: 'work_order_item_worklist.item.allocation',
+        sourceArrayPath: 'work_order_item_worklist',
+      },
+    );
+    assert.equal(
+      normalizeTableColumnSourcePath('records.name', {
+        records: [{ name: 'Alice' }],
+      }).sourceArrayPath,
+      'records',
+    );
+  });
+
+  it('maps nested M2O table columns to $destination.code under the array source', () => {
+    const payload = {
+      work_order_item_worklist: [
+        { allocation: 1, destination: { code: 'DX' } },
+      ],
+    };
+    const tableSchemas = {
+      items_table: {
+        type: 'table',
+        name: 'items',
+        label: 'items',
+        columns: [
+          { key: 'pos', label: 'Pos' },
+          { key: 'code', label: 'Code' },
+        ],
+        rows: [{ key: 'row1', label: 'Row1' }],
+      },
+    };
+    const tableBlocks = [
+      {
+        type: 'documentSection',
+        data: {
+          name: 'main',
+          label: 'Main',
+          segments: [{ type: 'table', id: 'items_table' }],
+          fieldValues: {},
+        },
+      },
+    ];
+    const dropRules = createMappingRulesFromDrop(
+      'items_table_row1_code',
+      'work_order_item_worklist.destination.code',
+      tableBlocks,
+      tableSchemas,
+      { sourceSample: payload },
+    );
+    assert.equal(dropRules[0].sourceArrayPath, 'work_order_item_worklist');
+    const rules = [
+      {
+        section: 'main',
+        field: 'items',
+        fieldId: 'items_table',
+        columnKey: 'pos',
+        sourcePath: 'work_order_item_worklist.allocation',
+        sourceArrayPath: 'work_order_item_worklist',
+      },
+      ...dropRules,
+    ];
+    const mappingResult = buildMappingResultFromRules(rules, {
+      blocks: tableBlocks,
+      fieldSchemas: tableSchemas,
+      sourceSample: payload,
+    });
+    assert.deepEqual(mappingResult.sections.main.items, {
+      [SECTION_SOURCE_KEY]: 'work_order_item_worklist',
+      items: {
+        pos: '$allocation',
+        code: '$destination.code',
+      },
+    });
   });
 
   it('createMappingRulesFromDrop maps array drops on cells onto all table columns', () => {

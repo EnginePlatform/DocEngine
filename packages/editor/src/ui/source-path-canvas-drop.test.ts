@@ -127,6 +127,43 @@ describe('source-path-canvas-drop helpers', () => {
     );
   });
 
+  it('classifies nested M2O paths under an array as table columns', () => {
+    const sample = {
+      work_order_item_worklist: [
+        {
+          allocation: 1,
+          destination: { code: 'DX', name: 'Lab' },
+          item: { allocation: 4, name: 'CBC' },
+        },
+      ],
+    };
+    assert.equal(
+      isArrayMemberSourcePath('work_order_item_worklist.destination.code', sample),
+      true,
+    );
+    const plan = classifySourcePathDrop({
+      path: 'work_order_item_worklist.destination.code',
+      type: 'string',
+      label: 'Code',
+      sample,
+    });
+    assert.equal(plan.kind, 'table-column');
+    if (plan.kind !== 'table-column') return;
+    assert.equal(plan.column.key, 'code');
+    assert.equal(plan.column.label, 'Code');
+    assert.equal(plan.sourcePath, 'work_order_item_worklist.destination.code');
+    assert.equal(plan.sourceArrayPath, 'work_order_item_worklist');
+
+    const allocation = classifySourcePathDrop({
+      path: 'work_order_item_worklist.item.allocation',
+      type: 'number',
+      sample,
+    });
+    assert.equal(allocation.kind, 'table-column');
+    if (allocation.kind !== 'table-column') return;
+    assert.equal(allocation.sourceArrayPath, 'work_order_item_worklist');
+  });
+
   it('classifies array members as table columns', () => {
     const plan = classifySourcePathDrop({
       path: 'records.name',
@@ -220,6 +257,47 @@ describe('source-path-canvas-drop helpers', () => {
     assert.equal(rules[0].columnKey, 'name');
     assert.equal(rules[0].sourcePath, 'records.name');
     assert.equal(rules[0].sourceArrayPath, 'records');
+  });
+
+  it('builds nested M2O column rules against the parent array', () => {
+    const sample = {
+      work_order_item_worklist: [
+        { destination: { code: 'DX' } },
+      ],
+    };
+    const blocks = [
+      {
+        type: 'documentSection',
+        data: {
+          name: 'main',
+          label: 'Main',
+          segments: [{ type: 'table', id: 'main_items' }],
+        },
+      },
+    ];
+    const fieldSchemas = {
+      main_items: {
+        type: 'table',
+        name: 'items',
+        label: 'items',
+        columns: [{ key: 'code', label: 'Code', name: 'Code' }],
+      },
+    };
+    const rules = buildTableMappingRulesFromSourceDrop({
+      tableFieldId: 'main_items',
+      blocks,
+      fieldSchemas,
+      columnSourcePaths: [
+        {
+          columnKey: 'code',
+          sourcePath: 'work_order_item_worklist.destination.code',
+        },
+      ],
+      sample,
+    });
+    assert.equal(rules.length, 1);
+    assert.equal(rules[0].sourcePath, 'work_order_item_worklist.destination.code');
+    assert.equal(rules[0].sourceArrayPath, 'work_order_item_worklist');
   });
 
   it('findTableIdForSourceArrayPath locates an existing mapped table', () => {

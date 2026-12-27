@@ -127,7 +127,7 @@ function columnsFromObjectRow(path: string, row: Record<string, unknown>) {
  */
 export function isArrayMemberSourcePath(path: string, sample?: unknown): boolean {
   if (!path || sample == null || typeof sample !== 'object') return false;
-  const { sourceArrayPath, sourcePath } = normalizeTableColumnSourcePath(path);
+  const { sourceArrayPath, sourcePath } = normalizeTableColumnSourcePath(path, sample);
   if (!sourceArrayPath || sourceArrayPath === sourcePath || sourceArrayPath === path) {
     return false;
   }
@@ -230,7 +230,7 @@ export function classifySourcePathDrop(input: {
   }
 
   if (isArrayMemberSourcePath(path, sample)) {
-    const normalized = normalizeTableColumnSourcePath(path);
+    const normalized = normalizeTableColumnSourcePath(path, sample);
     const columnKey = sanitizeColumnKey(leaf);
     return {
       kind: 'table-column',
@@ -286,12 +286,13 @@ export function buildTableMappingRulesFromSourceDrop(input: {
   blocks: any[];
   fieldSchemas: Record<string, any>;
   columnSourcePaths: Array<{ columnKey: string; sourcePath: string }>;
+  sample?: unknown;
 }) {
   const target = resolveFieldMappingTarget(input.tableFieldId, input.blocks, input.fieldSchemas);
   if (!target) return [];
 
   return (input.columnSourcePaths ?? []).map(({ columnKey, sourcePath }) => {
-    const normalized = normalizeTableColumnSourcePath(sourcePath);
+    const normalized = normalizeTableColumnSourcePath(sourcePath, input.sample);
     return {
       section: target.section,
       field: target.field,

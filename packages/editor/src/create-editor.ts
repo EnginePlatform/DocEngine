@@ -2287,16 +2287,18 @@ export function createEditor(options: any = {}) {
       sample,
     });
 
-    // Prefer mapping onto an existing field/cell/pivot when dropped on one
-    // (except array-member drops onto a table, which add a column instead).
+    // Prefer mapping onto an existing field/cell/pivot when dropped on one.
+    // Array-member drops onto table chrome (header / empty table area) add a column;
+    // drops onto an existing cell bind that column instead.
     const pivot = dropTarget?.closest?.('.document-table--pivot[data-pivot-field-id]');
     const token = dropTarget?.closest?.('.field-token');
     const tableWrapper =
       dropTarget?.closest?.('.document-table[data-table-id]:not(.document-table--pivot)') ?? null;
     const mapTargetId = pivot?.dataset?.pivotFieldId || pivot?.dataset?.tableId || token?.dataset?.fieldId;
+    const droppedOnTableCell = !!token?.classList?.contains?.('field-token--cell');
 
     const droppingArrayColumnOntoTable =
-      plan.kind === 'table-column' && tableWrapper && !pivot;
+      plan.kind === 'table-column' && tableWrapper && !pivot && !droppedOnTableCell;
 
     if (mapTargetId && !token?.classList?.contains?.('field-token--computed') && !droppingArrayColumnOntoTable) {
       let blocks = registry.getBlocks() ?? [];
@@ -2313,6 +2315,7 @@ export function createEditor(options: any = {}) {
         {
           childFieldIds: [],
           bulkChild: !!token?.classList?.contains?.('field-token--repeater'),
+          sourceSample: sample,
         },
       );
       commitMappingRules(rules);
@@ -2372,6 +2375,7 @@ export function createEditor(options: any = {}) {
             blocks,
             fieldSchemas: registry.getFieldSchemas(),
             columnSourcePaths: [{ columnKey: added.columnKey, sourcePath: plan.sourcePath }],
+            sample,
           });
           commitMappingRules(rules);
           return;
@@ -2392,6 +2396,7 @@ export function createEditor(options: any = {}) {
         blocks,
         fieldSchemas: registry.getFieldSchemas(),
         columnSourcePaths: [{ columnKey: plan.column.key, sourcePath: plan.sourcePath }],
+        sample,
       });
       commitMappingRules(rules);
       return;
@@ -2412,6 +2417,7 @@ export function createEditor(options: any = {}) {
       blocks,
       fieldSchemas: registry.getFieldSchemas(),
       columnSourcePaths: plan.columnSourcePaths,
+      sample,
     });
     commitMappingRules(rules);
   }
@@ -3272,6 +3278,7 @@ export function createEditor(options: any = {}) {
       mappingMode: !!options.mappingMode,
       onMappingRuleChange: options.onMappingRuleChange,
       getMappingRules: options.getMappingRules,
+      getSourceSample: () => documentFieldMapping?.sourceSample ?? null,
       designPropertiesPanel: useDesignPanels && designMode,
       openEditor: !(useDesignPanels && designMode),
       onEditSchema: handleEditSchema,

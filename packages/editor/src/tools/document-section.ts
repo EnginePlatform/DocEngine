@@ -560,6 +560,7 @@ export default class DocumentSection {
       wireMappingDragDrop(this.wrapper, {
         getRegistry: this.config.getRegistry,
         getMappingRules: () => this.config.getMappingRules?.() ?? [],
+        getSourceSample: () => this.config.getSourceSample?.() ?? null,
         onAssignRules: (rules: any) => {
           for (const rule of rules) {
             this.config.onMappingRuleChange?.(rule);

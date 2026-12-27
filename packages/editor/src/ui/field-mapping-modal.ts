@@ -626,6 +626,8 @@ export function createFieldMappingModal({ getTemplate, onSave }: any = {}) {
 
       fieldSchemas: template.fieldSchemas ?? {},
 
+      sourceSample: currentSpec?.sourceSample ?? null,
+
     };
 
   }
@@ -1156,6 +1158,7 @@ export function createFieldMappingModal({ getTemplate, onSave }: any = {}) {
             fieldSchemas: stripped.fieldSchemas,
             blocks: stripped.blocks,
             pageSetup: stripped.pageSetup,
+            fieldMapping: currentSpec,
           },
           mappingMode: true,
           onMappingRuleChange: handleRuleAssigned,

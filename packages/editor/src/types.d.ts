@@ -1221,7 +1221,7 @@ export function createMappingRulesFromDrop(
   sourcePath: string,
   blocks: EditorBlock[],
   fieldSchemas: Record<string, FieldSchema>,
-  options?: { childFieldIds?: string[]; bulkChild?: boolean },
+  options?: { childFieldIds?: string[]; bulkChild?: boolean; sourceType?: string; sourceSample?: unknown },
 ): FieldMappingRule[];
 export function collectRepeaterLeafFields(
   repeaterSchema: FieldSchema,

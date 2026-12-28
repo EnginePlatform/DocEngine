@@ -807,6 +807,9 @@ export function convertSchemaType(schema: any, newType: any, catalogProvider: an
     if (schema.hideHeader) next.hideHeader = true;
     if (schema.hideBorders) next.hideBorders = true;
     if (schema.allowAddRows) next.allowAddRows = true;
+    if (typeof schema.sortBy === 'string' && schema.sortBy.trim()) {
+      next.sortBy = schema.sortBy.trim();
+    }
   }
 
   if (newType === 'computed' && schema.type === 'computed') {

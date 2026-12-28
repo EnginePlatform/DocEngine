@@ -1371,6 +1371,7 @@ export function createEditor(options: any = {}) {
     if (!!prev.hideHeader !== !!next.hideHeader) return false;
     if (!!prev.hideBorders !== !!next.hideBorders) return false;
     if (!!prev.allowAddRows !== !!next.allowAddRows) return false;
+    if (String(prev.sortBy ?? '') !== String(next.sortBy ?? '')) return false;
     if (String(prev.name ?? prev.label ?? '') !== String(next.name ?? next.label ?? '')) return false;
     if (String(prev.label ?? '') !== String(next.label ?? '')) return false;
     const prevCols = prev.columns ?? [];
@@ -1389,6 +1390,7 @@ export function createEditor(options: any = {}) {
     if (!!prev.hideHeader !== !!next.hideHeader) return false;
     if (!!prev.hideBorders !== !!next.hideBorders) return false;
     if (!!prev.allowAddRows !== !!next.allowAddRows) return false;
+    if (String(prev.sortBy ?? '') !== String(next.sortBy ?? '')) return false;
     if (!!prev.showRowLabels !== !!next.showRowLabels) return false;
     const prevCols = prev.columns ?? [];
     const nextCols = next.columns ?? [];
@@ -2464,6 +2466,7 @@ export function createEditor(options: any = {}) {
     borderBottom,
     eachRowOnNewPage,
     keepOnOnePage,
+    groupBy,
     visibility,
     sectionEl,
   }: any) {
@@ -2498,8 +2501,10 @@ export function createEditor(options: any = {}) {
       borderBottom: !!borderBottom,
       eachRowOnNewPage: !!eachRowOnNewPage,
       keepOnOnePage: !!keepOnOnePage,
+      groupBy: String(groupBy ?? '').trim(),
       visibility: visibility ?? null,
     };
+    delete block.data.sortBy;
     blocks[blockIndex] = block;
 
     const newSectionName = resolveSectionName(block.data);
@@ -2523,6 +2528,7 @@ export function createEditor(options: any = {}) {
           borderBottom: !!borderBottom,
           eachRowOnNewPage: !!eachRowOnNewPage,
           keepOnOnePage: !!keepOnOnePage,
+          groupBy: String(groupBy ?? '').trim(),
           visibility: visibility ?? null,
         });
       }
@@ -2572,6 +2578,7 @@ export function createEditor(options: any = {}) {
         borderBottom: !!borderBottom,
         eachRowOnNewPage: !!eachRowOnNewPage,
         keepOnOnePage: !!keepOnOnePage,
+        groupBy: String(groupBy ?? '').trim(),
         visibility: visibility ?? null,
       });
     }
@@ -2599,6 +2606,7 @@ export function createEditor(options: any = {}) {
         borderBottom: !!borderBottom,
         eachRowOnNewPage: !!eachRowOnNewPage,
         keepOnOnePage: !!keepOnOnePage,
+        groupBy: String(groupBy ?? '').trim(),
         visibility: visibility ?? null,
       },
       section,
@@ -3912,6 +3920,7 @@ export function createEditor(options: any = {}) {
           borderBottom: !!block.data?.borderBottom,
           eachRowOnNewPage: !!block.data?.eachRowOnNewPage,
           keepOnOnePage: !!block.data?.keepOnOnePage,
+          groupBy: typeof block.data?.groupBy === 'string' ? block.data.groupBy : '',
           visibility: block.data?.visibility ?? null,
         },
         section,

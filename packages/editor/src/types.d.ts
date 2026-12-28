@@ -313,6 +313,11 @@ export interface TableFieldSchema extends FieldSchemaBase {
    * Off by default — design mode still shows the panel for editing.
    */
   allowAddRows?: boolean;
+  /**
+   * Optional row sort path, relative to each table source row.
+   * Example: `parameter.sort`. Empty keeps the grouped default order.
+   */
+  sortBy?: string;
 }
 
 export interface RepeaterInstanceDef {
@@ -490,6 +495,12 @@ export interface DocumentSectionData {
    * Does not affect HTML preview.
    */
   keepOnOnePage?: boolean;
+  /**
+   * When set with a section `_source` array, bucket rows by this path and emit
+   * one section instance per distinct group. Map the group label with `$__group`
+   * and the grouped child rows with `$__rows`.
+   */
+  groupBy?: string;
   /** Optional rule that controls whether the section is visible for current field values. */
   visibility?: SectionVisibilityRule | null;
   segments: Segment[];

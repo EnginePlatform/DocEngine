@@ -30,6 +30,7 @@ import {
   syncMappingRulesToSchema,
   syncFieldMappingSpecToSchema,
   SECTION_SOURCE_KEY,
+  SECTION_GROUP_BY_KEY,
   createSectionSourceRule,
   isSectionSourceRule,
   applySectionSourceRepeatable,
@@ -2017,6 +2018,478 @@ describe('section _source mapping', () => {
   });
 });
 
+describe('section groupBy mapping', () => {
+  const fieldSchemas = {
+    result_group: { type: 'text', name: 'Group', label: 'Group', defaultValue: '' },
+    result_table: {
+      type: 'table',
+      name: 'Results',
+      label: 'Results',
+      columns: [
+        { key: 'parameter', label: 'Parameter' },
+        { key: 'result', label: 'Result' },
+      ],
+    },
+  };
+  const blocks = [
+    {
+      type: 'documentSection',
+      data: {
+        name: 'results',
+        label: 'results',
+        groupBy: 'item.test_group_id',
+        segments: [
+          { type: 'field', id: 'result_group' },
+          { type: 'table', id: 'result_table' },
+        ],
+        fieldValues: {},
+      },
+    },
+  ];
+  const template = { blocks, fieldSchemas };
+
+  it('writes _groupBy onto the sourced section mapping result', () => {
+    const result = buildMappingResultFromRules(
+      [
+        createSectionSourceRule('results', 'params'),
+        {
+          section: 'results',
+          field: 'Group',
+          fieldId: 'result_group',
+          sourcePath: '$__group',
+        },
+      ],
+      template,
+    );
+    assert.equal(result.sections.results[SECTION_SOURCE_KEY], 'params');
+    assert.equal(result.sections.results[SECTION_GROUP_BY_KEY], '$item.test_group_id');
+    const parsed = parseMappingResultToRules(result, blocks, fieldSchemas);
+    assert.ok(parsed.some(isSectionSourceRule));
+    assert.equal(
+      parsed.some((rule) => rule.field === SECTION_GROUP_BY_KEY),
+      false,
+    );
+  });
+
+  it('buckets flat child rows and auto-filters a table bound to the same source', () => {
+    const preview = previewFieldMapping(
+      {
+        params: [
+          {
+            parameter: 'Glucose',
+            result: '5.2',
+            item: { test_group_id: { id: 'g-chem', name: 'Chemistry' } },
+          },
+          {
+            parameter: 'Hb',
+            result: '13.1',
+            item: { test_group_id: { id: 'g-heme', name: 'Hematology' } },
+          },
+          {
+            parameter: 'ALT',
+            result: '22',
+            item: { test_group_id: { id: 'g-chem', name: 'Chemistry' } },
+          },
+        ],
+      },
+      {
+        kind: 'fieldMapping',
+        version: 1,
+        rules: [
+          createSectionSourceRule('results', 'params'),
+          {
+            section: 'results',
+            field: 'Group',
+            fieldId: 'result_group',
+            sourcePath: '$__group',
+          },
+          {
+            section: 'results',
+            field: 'Results',
+            fieldId: 'result_table',
+            columnKey: 'parameter',
+            sourcePath: '$parameter',
+            sourceArrayPath: 'params',
+          },
+          {
+            section: 'results',
+            field: 'Results',
+            fieldId: 'result_table',
+            columnKey: 'result',
+            sourcePath: '$result',
+            sourceArrayPath: 'params',
+          },
+        ],
+      },
+      template,
+    );
+    assert.equal(preview.validation.valid, true, JSON.stringify(preview.validation));
+    const instances = preview.fieldsExport.sections.results;
+    assert.equal(instances.length, 2);
+    assert.equal(instances[0].Group, 'Chemistry');
+    assert.deepEqual(instances[0].Results, [
+      { parameter: 'ALT', result: '22' },
+      { parameter: 'Glucose', result: '5.2' },
+    ]);
+    assert.equal(instances[1].Group, 'Hematology');
+    assert.deepEqual(instances[1].Results, [{ parameter: 'Hb', result: '13.1' }]);
+  });
+
+  it('merges nested child arrays when grouping parent rows', () => {
+    const parentBlocks = [
+      {
+        type: 'documentSection',
+        data: {
+          name: 'results',
+          label: 'results',
+          groupBy: 'test_id.test_group_id',
+          segments: [
+            { type: 'field', id: 'result_group' },
+            { type: 'table', id: 'result_table' },
+          ],
+          fieldValues: {},
+        },
+      },
+    ];
+    const preview = previewFieldMapping(
+      {
+        items: [
+          {
+            test_id: { test_group_id: { id: 'g-chem', name: 'Chemistry' } },
+            params: [{ parameter: 'Glucose', result: '5.2' }],
+          },
+          {
+            test_id: { test_group_id: { id: 'g-chem', name: 'Chemistry' } },
+            params: [{ parameter: 'ALT', result: '22' }],
+          },
+          {
+            test_id: { test_group_id: { id: 'g-heme', name: 'Hematology' } },
+            params: [{ parameter: 'Hb', result: '13.1' }],
+          },
+        ],
+      },
+      {
+        kind: 'fieldMapping',
+        version: 1,
+        rules: [
+          createSectionSourceRule('results', 'items'),
+          {
+            section: 'results',
+            field: 'Group',
+            fieldId: 'result_group',
+            sourcePath: '$__group',
+          },
+          {
+            section: 'results',
+            field: 'Results',
+            fieldId: 'result_table',
+            columnKey: 'parameter',
+            sourcePath: '$parameter',
+            sourceArrayPath: '$params',
+          },
+          {
+            section: 'results',
+            field: 'Results',
+            fieldId: 'result_table',
+            columnKey: 'result',
+            sourcePath: '$result',
+            sourceArrayPath: '$params',
+          },
+        ],
+      },
+      { blocks: parentBlocks, fieldSchemas },
+    );
+    const instances = preview.fieldsExport.sections.results;
+    assert.equal(instances.length, 2);
+    assert.equal(instances[0].Group, 'Chemistry');
+    assert.deepEqual(instances[0].Results, [
+      { parameter: 'ALT', result: '22' },
+      { parameter: 'Glucose', result: '5.2' },
+    ]);
+    assert.equal(instances[1].Group, 'Hematology');
+    assert.deepEqual(instances[1].Results, [{ parameter: 'Hb', result: '13.1' }]);
+  });
+
+  it('sorts lookup groups by display template and string groups by the path value', () => {
+    const lookupPreview = previewFieldMapping(
+      {
+        params: [
+          {
+            parameter: 'Hb',
+            result: '13.1',
+            item: {
+              test_group_id: {
+                id: 'g-heme',
+                name: 'Zebra',
+                __coreEngineDisplayLabel: 'Hematology',
+              },
+            },
+          },
+          {
+            parameter: 'Glucose',
+            result: '5.2',
+            item: {
+              test_group_id: {
+                id: 'g-chem',
+                name: 'Alpha',
+                __coreEngineDisplayLabel: 'Chemistry',
+              },
+            },
+          },
+        ],
+      },
+      {
+        kind: 'fieldMapping',
+        version: 1,
+        rules: [
+          createSectionSourceRule('results', 'params'),
+          {
+            section: 'results',
+            field: 'Group',
+            fieldId: 'result_group',
+            sourcePath: '$__group',
+          },
+          {
+            section: 'results',
+            field: 'Results',
+            fieldId: 'result_table',
+            columnKey: 'parameter',
+            sourcePath: '$parameter',
+            sourceArrayPath: 'params',
+          },
+          {
+            section: 'results',
+            field: 'Results',
+            fieldId: 'result_table',
+            columnKey: 'result',
+            sourcePath: '$result',
+            sourceArrayPath: 'params',
+          },
+        ],
+      },
+      template,
+    );
+    assert.deepEqual(
+      lookupPreview.fieldsExport.sections.results.map((instance) => instance.Group),
+      ['Chemistry', 'Hematology'],
+    );
+
+    const stringBlocks = JSON.parse(JSON.stringify(blocks));
+    stringBlocks[0].data.groupBy = 'item.test_group_id.name';
+    const stringPreview = previewFieldMapping(
+      {
+        params: [
+          {
+            parameter: 'Hb',
+            result: '13.1',
+            item: { test_group_id: { id: 'g-heme', name: 'Hematology' } },
+          },
+          {
+            parameter: 'Glucose',
+            result: '5.2',
+            item: { test_group_id: { id: 'g-chem', name: 'Chemistry' } },
+          },
+        ],
+      },
+      {
+        kind: 'fieldMapping',
+        version: 1,
+        rules: [
+          createSectionSourceRule('results', 'params'),
+          {
+            section: 'results',
+            field: 'Group',
+            fieldId: 'result_group',
+            sourcePath: '$__group',
+          },
+        ],
+      },
+      { blocks: stringBlocks, fieldSchemas },
+    );
+    assert.deepEqual(
+      stringPreview.fieldsExport.sections.results.map((instance) => instance.Group),
+      ['Chemistry', 'Hematology'],
+    );
+  });
+
+  it('sorts grouped lookup rows by display template and leaves ungrouped tables in source order', () => {
+    const groupedPreview = previewFieldMapping(
+      {
+        params: [
+          {
+            parameter: { id: 'p-fer', name: 'Albumin', __coreEngineDisplayLabel: 'Ferritin' },
+            result: '40',
+            item: { test_group_id: { id: 'g-chem', name: 'Chemistry' } },
+          },
+          {
+            parameter: { id: 'p-alb', name: 'Zinc', __coreEngineDisplayLabel: 'Albumin' },
+            result: '20.5',
+            item: { test_group_id: { id: 'g-chem', name: 'Chemistry' } },
+          },
+        ],
+      },
+      {
+        kind: 'fieldMapping',
+        version: 1,
+        rules: [
+          createSectionSourceRule('results', 'params'),
+          {
+            section: 'results',
+            field: 'Group',
+            fieldId: 'result_group',
+            sourcePath: '$__group',
+          },
+          {
+            section: 'results',
+            field: 'Results',
+            fieldId: 'result_table',
+            columnKey: 'parameter',
+            sourcePath: '$parameter',
+            sourceArrayPath: 'params',
+          },
+          {
+            section: 'results',
+            field: 'Results',
+            fieldId: 'result_table',
+            columnKey: 'result',
+            sourcePath: '$result',
+            sourceArrayPath: 'params',
+          },
+        ],
+      },
+      template,
+    );
+    assert.deepEqual(
+      groupedPreview.fieldsExport.sections.results[0].Results.map((row) => row.parameter),
+      ['Albumin', 'Ferritin'],
+    );
+
+    const ungroupedBlocks = JSON.parse(JSON.stringify(blocks));
+    ungroupedBlocks[0].data.groupBy = '';
+    const ungroupedPreview = previewFieldMapping(
+      {
+        params: [
+          { parameter: 'Glucose', result: '5.2', item: { test_group_id: 'Chemistry' } },
+          { parameter: 'ALT', result: '22', item: { test_group_id: 'Chemistry' } },
+        ],
+      },
+      {
+        kind: 'fieldMapping',
+        version: 1,
+        rules: [
+          createSectionSourceRule('results', 'params'),
+          {
+            section: 'results',
+            field: 'Results',
+            fieldId: 'result_table',
+            columnKey: 'parameter',
+            sourcePath: '$parameter',
+            sourceArrayPath: 'params',
+          },
+          {
+            section: 'results',
+            field: 'Results',
+            fieldId: 'result_table',
+            columnKey: 'result',
+            sourcePath: '$result',
+            sourceArrayPath: 'params',
+          },
+        ],
+      },
+      { blocks: ungroupedBlocks, fieldSchemas },
+    );
+    const ungroupedRows = [
+      { parameter: 'Glucose', result: '5.2' },
+      { parameter: 'ALT', result: '22' },
+    ];
+    assert.deepEqual(ungroupedPreview.fieldsExport.sections.results[0].Results, ungroupedRows);
+    assert.deepEqual(ungroupedPreview.fieldsExport.sections.results[1].Results, ungroupedRows);
+  });
+
+  it('lets a table sort path override the default grouped row order', () => {
+    const sortSchemas = JSON.parse(JSON.stringify(fieldSchemas));
+    sortSchemas.result_table.sortBy = 'parameter.sort';
+    const preview = previewFieldMapping(
+      {
+        params: [
+          {
+            parameter: { id: 'p-alb', name: 'Albumin', sort: 20, __coreEngineDisplayLabel: 'Albumin' },
+            result: '5.2',
+            item: { test_group_id: { id: 'g-chem', name: 'Chemistry' } },
+          },
+          {
+            parameter: { id: 'p-fer', name: 'Ferritin', sort: 10, __coreEngineDisplayLabel: 'Ferritin' },
+            result: '40',
+            item: { test_group_id: { id: 'g-chem', name: 'Chemistry' } },
+          },
+        ],
+      },
+      {
+        kind: 'fieldMapping',
+        version: 1,
+        rules: [
+          createSectionSourceRule('results', 'params'),
+          {
+            section: 'results',
+            field: 'Group',
+            fieldId: 'result_group',
+            sourcePath: '$__group',
+          },
+          {
+            section: 'results',
+            field: 'Results',
+            fieldId: 'result_table',
+            columnKey: 'result',
+            sourcePath: '$result',
+            sourceArrayPath: 'params',
+          },
+          {
+            section: 'results',
+            field: 'Results',
+            fieldId: 'result_table',
+            columnKey: 'parameter',
+            sourcePath: '$parameter',
+            sourceArrayPath: 'params',
+          },
+        ],
+      },
+      { blocks, fieldSchemas: sortSchemas },
+    );
+    assert.deepEqual(
+      preview.fieldsExport.sections.results[0].Results.map((row) => row.parameter),
+      ['Ferritin', 'Albumin'],
+    );
+  });
+
+  it('keeps one instance per source row when groupBy is empty', () => {
+    const ungroupedBlocks = JSON.parse(JSON.stringify(blocks));
+    ungroupedBlocks[0].data.groupBy = '';
+    const preview = previewFieldMapping(
+      {
+        params: [
+          { parameter: 'Glucose', result: '5.2', item: { test_group_id: 'Chemistry' } },
+          { parameter: 'Hb', result: '13.1', item: { test_group_id: 'Hematology' } },
+        ],
+      },
+      {
+        kind: 'fieldMapping',
+        version: 1,
+        rules: [
+          createSectionSourceRule('results', 'params'),
+          {
+            section: 'results',
+            field: 'Group',
+            fieldId: 'result_group',
+            sourcePath: '$item.test_group_id',
+          },
+        ],
+      },
+      { blocks: ungroupedBlocks, fieldSchemas },
+    );
+    assert.equal(preview.fieldsExport.sections.results.length, 2);
+  });
+});
+
 describe('pivotTable mapping', () => {
   it('expands sourceArrayPath into a pivot matrix', () => {
     const fieldSchemas = {
@@ -2072,5 +2545,54 @@ describe('pivotTable mapping', () => {
     assert.ok(Array.isArray(pivot.rows));
     assert.equal(pivot.rows.length, 2);
     assert.equal(pivot.grandTotal, 22);
+  });
+});
+
+describe('fallback mapping paths', () => {
+  it('keeps || fallback paths when parsing mapping result', () => {
+    const rules = parseMappingResultToRules(
+      {
+        kind: 'field',
+        sections: {
+          main: {
+            Name: 'order_id.name||name',
+            'Order Date': 'order_id.order_date||date_created',
+          },
+        },
+      },
+      [
+        {
+          type: 'documentSection',
+          data: {
+            name: 'main',
+            segments: [
+              { type: 'field', id: 'main_name' },
+              { type: 'field', id: 'main_order_date' },
+            ],
+          },
+        },
+      ],
+      {
+        main_name: { type: 'text', name: 'Name' },
+        main_order_date: { type: 'date', name: 'Order Date' },
+      },
+    );
+    assert.equal(rules.length, 2);
+    assert.equal(rules[0].sourcePath, 'order_id.name||name');
+    assert.equal(rules[1].sourcePath, 'order_id.order_date||date_created');
+  });
+
+  it('resolves the first non-empty || alternative', () => {
+    assert.equal(
+      resolveMappedSourceValue('order_id.name||name', { name: 'WO-1', order_id: null }),
+      'WO-1',
+    );
+    assert.equal(
+      resolveMappedSourceValue('order_id.name||name', {
+        name: 'WO-1',
+        order_id: { name: 'SO-9' },
+      }),
+      'SO-9',
+    );
   });
 });

@@ -72,6 +72,7 @@ export default class DocumentSection {
       borderBottom: !!data.borderBottom,
       eachRowOnNewPage: !!data.eachRowOnNewPage,
       keepOnOnePage: !!data.keepOnOnePage,
+      groupBy: typeof data.groupBy === 'string' ? data.groupBy.trim() : '',
       visibility: data.visibility ?? null,
       segments: data.segments ?? [],
       fieldValues: data.fieldValues ?? {},
@@ -202,6 +203,7 @@ export default class DocumentSection {
       borderBottom: !!this.data.borderBottom,
       eachRowOnNewPage: !!this.data.eachRowOnNewPage,
       keepOnOnePage: !!this.data.keepOnOnePage,
+      groupBy: typeof this.data.groupBy === 'string' ? this.data.groupBy.trim() : '',
       visibility: this.data.visibility ?? null,
       segments: this.data.segments,
       fieldValues: this.data.fieldValues,
@@ -226,6 +228,7 @@ export default class DocumentSection {
     borderBottom,
     eachRowOnNewPage,
     keepOnOnePage,
+    groupBy,
     visibility,
   }: any = {}) {
     if (name !== undefined) this.data.name = name;
@@ -236,6 +239,7 @@ export default class DocumentSection {
     if (borderBottom !== undefined) this.data.borderBottom = !!borderBottom;
     if (eachRowOnNewPage !== undefined) this.data.eachRowOnNewPage = !!eachRowOnNewPage;
     if (keepOnOnePage !== undefined) this.data.keepOnOnePage = !!keepOnOnePage;
+    if (groupBy !== undefined) this.data.groupBy = String(groupBy ?? '').trim();
     if (visibility !== undefined) this.data.visibility = visibility ?? null;
     if (this.wrapper) {
       this.wrapper.dataset.sectionName = resolveSectionName(this.data);
@@ -288,6 +292,7 @@ export default class DocumentSection {
       borderBottom: !!data.borderBottom,
       eachRowOnNewPage: !!data.eachRowOnNewPage,
       keepOnOnePage: !!data.keepOnOnePage,
+      groupBy: typeof data.groupBy === 'string' ? data.groupBy.trim() : '',
       visibility: data.visibility ?? null,
       segments: JSON.parse(JSON.stringify(data.segments ?? [])),
       fieldValues: JSON.parse(JSON.stringify(data.fieldValues ?? {})),
@@ -688,6 +693,7 @@ export default class DocumentSection {
       borderBottom: !!this.data.borderBottom,
       eachRowOnNewPage: !!this.data.eachRowOnNewPage,
       keepOnOnePage: !!this.data.keepOnOnePage,
+      groupBy: typeof this.data.groupBy === 'string' ? this.data.groupBy.trim() : '',
       visibility: this.data.visibility ?? null,
       segments: this.data.segments,
       fieldValues: this.data.fieldValues,

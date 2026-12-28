@@ -234,6 +234,13 @@ interface DocumentSectionData {
    * (pdfmake `unbreakable`). Does not affect HTML preview.
    */
   keepOnOnePage?: boolean;
+  /**
+   * When set with a mapped section `_source` array, bucket rows by this path
+   * (relative to each source row, e.g. `item.test_id.test_group_id`) and emit
+   * one section instance per group. Use `$__group` for the label and `$__rows`
+   * for that group's child records.
+   */
+  groupBy?: string;
   segments: Segment[];
   fieldValues: Record<string, FieldValue>;
 }

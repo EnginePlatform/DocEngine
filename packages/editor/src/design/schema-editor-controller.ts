@@ -620,6 +620,13 @@ export function createSchemaEditorController({
           </span>
           <input type="text" data-field="columnWidths" value="${escapeAttr((schema.columns ?? []).map((c) => c.width ?? '').join(', '))}" placeholder="40%, 15%, 15%, 15%, 15%" />
         </label>
+        <label class="schema-form__row">
+          <span class="schema-form__label-row">
+            <span>Sort by</span>
+            ${infoTipHtml('Optional. Sort table rows by this path before printing. Path is relative to each source row, for example parameter.sort. Leave empty to keep source order, or the grouped default of Display Template / first column.')}
+          </span>
+          <input type="text" data-field="sortBy" value="${escapeAttr(schema.sortBy ?? '')}" placeholder="parameter.sort" />
+        </label>
         <label class="schema-form__row schema-form__row--checkbox">
           <input type="checkbox" data-field="hideHeader" ${schema.hideHeader ? 'checked' : ''} />
           <span>Hide header</span>
@@ -941,6 +948,12 @@ export function createSchemaEditorController({
         result.allowAddRows = true;
       } else {
         delete result.allowAddRows;
+      }
+      const sortBy = body.querySelector('[data-field="sortBy"]')?.value?.trim() ?? '';
+      if (sortBy) {
+        result.sortBy = sortBy;
+      } else {
+        delete result.sortBy;
       }
     } else if (result.type === 'child' && currentSchema.type === 'child') {
       result.fieldSchemas = currentSchema.fieldSchemas ?? result.fieldSchemas;

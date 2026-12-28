@@ -49,6 +49,12 @@ export const FIELD_MAPPING_VERSION = 1;
 
 /** Reserved section-map key / rule field for array-sourced (repeatable) sections. */
 export const SECTION_SOURCE_KEY = '_source';
+/** Reserved section-map key for grouping sourced rows. */
+export const SECTION_GROUP_BY_KEY = '_groupBy';
+/** Synthetic grouped-instance label (`$__group`). */
+export const SECTION_GROUP_LABEL_KEY = '__group';
+/** Synthetic grouped-instance rows (`$__rows`). */
+export const SECTION_GROUP_ROWS_KEY = '__rows';
 
 type SoftSchema = FieldSchema & Record<string, any>;
 type FieldMappingRule = {
@@ -319,6 +325,20 @@ export function resolveSourcePath( sourcePath: any, payload: any) {
  * (date or currency), e.g. `$payload.CreatedDate#dd/mm/yyyy` or `$payload.Amount#EUR`.
  */
 export function resolveMappedSourceValue(sourcePath: any, payload: any): unknown {
+  const raw = String(sourcePath ?? '').trim();
+  if (raw.includes('||')) {
+    const alternatives = raw
+      .split('||')
+      .map((part) => part.trim())
+      .filter(Boolean);
+    for (const alternative of alternatives) {
+      const value = resolveMappedSourceValue(alternative, payload);
+      if (value != null && value !== '') return value;
+    }
+    return alternatives.length
+      ? resolveMappedSourceValue(alternatives[alternatives.length - 1], payload)
+      : undefined;
+  }
   const { path, dateFormat } = parseMappingSourcePath(sourcePath);
   const value = resolveSourcePath(path || sourcePath, payload);
   if (!dateFormat || !looksLikeMappingFormatSuffix(dateFormat)) return value;
@@ -686,7 +706,7 @@ export function validateMappedValues( fieldsExport: any, blocks: any, fieldSchem
 
     for (const fieldMap of fieldMaps) {
       for (const [fieldName, value] of Object.entries(fieldMap)) {
-        if (fieldName === SECTION_SOURCE_KEY) continue;
+        if (fieldName === SECTION_SOURCE_KEY || fieldName === SECTION_GROUP_BY_KEY) continue;
         const fieldId = resolveFieldIdByName(sectionName, fieldName, blocks, fieldSchemas);
         if (!fieldId) {
           warnings.push({
@@ -1544,11 +1564,7 @@ function resolveArrayPathRows(sourceArrayPath: any, payload: any) {
  * (absolute bare / legacy `$payload…`, relative `$Name`, optional `#format`).
  * @param {string} value
  */
-function looksLikeMappingPathString(value: any): boolean {
-  const s = String(value ?? '').trim();
-  if (!s) return false;
-  const { path } = parseMappingSourcePath(s);
-  const clean = String(path || s).trim();
+function looksLikeSingleMappingPathString(clean: string): boolean {
   if (!clean) return false;
   if (clean.startsWith('$')) return true;
   // Absolute: close_date, account_id.name, sections.Anamnesis["Life history"]
@@ -1557,31 +1573,82 @@ function looksLikeMappingPathString(value: any): boolean {
   );
 }
 
+function looksLikeMappingPathString(value: any): boolean {
+  const s = String(value ?? '').trim();
+  if (!s) return false;
+  const { path } = parseMappingSourcePath(s);
+  const clean = String(path || s).trim();
+  if (!clean) return false;
+  if (clean.includes('||')) {
+    const parts = clean
+      .split('||')
+      .map((part) => part.trim())
+      .filter(Boolean);
+    return parts.length >= 2 && parts.every((part) => looksLikeSingleMappingPathString(part));
+  }
+  return looksLikeSingleMappingPathString(clean);
+}
+
 /**
  * Resolve an unresolved field template value against payload + current array item.
  * @param {unknown} value
  * @param {unknown} payload
  * @param {unknown} item
  */
-function resolveSourcedSectionFieldValue(value: any, payload: any, item: any): unknown {
+function mappedPrintValue(value: unknown): unknown {
+  if (!value || typeof value !== 'object' || Array.isArray(value) || value instanceof Date) {
+    return value;
+  }
+  const record = value as Record<string, unknown>;
+  const label = record.__coreEngineDisplayLabel ?? record.__helixDisplayLabel;
+  if (label != null && String(label).trim() !== '') return String(label);
+  return value;
+}
+
+function tableSortBy(schema: any): string {
+  return schema?.type === 'table' ? String(schema.sortBy ?? '').trim() : '';
+}
+
+function sortRowsByPath(
+  rows: unknown[],
+  sortBy: string,
+  payload: unknown,
+  sectionSourcePath: string,
+): unknown[] {
+  if (!sortBy || !Array.isArray(rows) || rows.length < 2) return rows;
+  return [...rows].sort((left, right) =>
+    compareMappingSortKeys(
+      mappingSortKey(resolveGroupByValue(sortBy, payload, left, sectionSourcePath)),
+      mappingSortKey(resolveGroupByValue(sortBy, payload, right, sectionSourcePath)),
+    ),
+  );
+}
+
+function resolveSourcedSectionFieldValue(
+  value: any,
+  payload: any,
+  item: any,
+  sectionSourcePath: any = '',
+  sortBy: string = '',
+): unknown {
   if (typeof value === 'string' && looksLikeMappingPathString(value)) {
-    return resolvePathForSectionItem(value, payload, item);
+    return mappedPrintValue(resolvePathForSectionItem(value, payload, item));
   }
 
   if (isTableMappingObject(value)) {
     const source = getTableMappingSourcePath(value);
     const items = /** @type {{ items: Record<string, unknown> }} */ (value).items ?? {};
-    let sourceRows: unknown[];
-    if (isAbsoluteMappingPath(source)) {
-      sourceRows = resolveArrayPathRows(source, payload).rows;
-    } else {
-      const relative = source.startsWith('$') ? source.slice(1) : source;
-      const fromItem =
-        item != null && typeof item === 'object'
-          ? getPayloadByPath(relative, item)
-          : undefined;
-      sourceRows = Array.isArray(fromItem) ? fromItem : [];
-    }
+    const sourceRows = sortRowsByPath(
+      resolveGroupedOrSourcedTableRows(
+        source,
+        payload,
+        item,
+        sectionSourcePath,
+      ),
+      sortBy,
+      payload,
+      sectionSourcePath,
+    );
 
     return sourceRows.map((sourceRow: any) => {
       if (sourceRow == null || typeof sourceRow !== 'object' || Array.isArray(sourceRow)) {
@@ -1590,7 +1657,9 @@ function resolveSourcedSectionFieldValue(value: any, payload: any, item: any): u
       const targetRow: Record<string, unknown> = {};
       for (const [columnKey, columnValue] of Object.entries(items)) {
         if (typeof columnValue !== 'string') continue;
-        targetRow[columnKey] = resolvePathForSectionItem(columnValue, payload, sourceRow);
+        targetRow[columnKey] = mappedPrintValue(
+          resolvePathForSectionItem(columnValue, payload, sourceRow),
+        );
       }
       return targetRow;
     });
@@ -1599,7 +1668,13 @@ function resolveSourcedSectionFieldValue(value: any, payload: any, item: any): u
   if (value && typeof value === 'object' && !Array.isArray(value)) {
     const out: Record<string, unknown> = {};
     for (const [key, child] of Object.entries(value)) {
-      out[key] = resolveSourcedSectionFieldValue(child, payload, item);
+      out[key] = resolveSourcedSectionFieldValue(
+        child,
+        payload,
+        item,
+        sectionSourcePath,
+        sortBy,
+      );
     }
     return out;
   }
@@ -1696,6 +1771,289 @@ function findSoleTableSchema(
   return matches.length === 1 ? matches[0] : null;
 }
 
+function normalizeGroupByPath(groupBy: any): string {
+  return String(groupBy ?? '').trim();
+}
+
+function toRelativeGroupByPath(groupBy: any): string {
+  const trimmed = normalizeGroupByPath(groupBy);
+  if (!trimmed) return '';
+  if (trimmed.startsWith('$') && !trimmed.startsWith('$payload')) return trimmed;
+  const bare = trimmed.replace(/^\$payload\.?/, '');
+  return bare ? `$${bare}` : '';
+}
+
+function sectionGroupByFromBlocks(blocks: any, sectionName: any): string {
+  for (const block of blocks ?? []) {
+    if (block?.type !== 'documentSection') continue;
+    const name = resolveSectionName(block.data ?? {});
+    if (
+      name !== sectionName &&
+      String(name).toLowerCase() !== String(sectionName ?? '').toLowerCase()
+    ) {
+      continue;
+    }
+    return normalizeGroupByPath(block.data?.groupBy);
+  }
+  return '';
+}
+
+function resolveSectionGroupBy(
+  sectionName: any,
+  fieldTemplate: any,
+  blocks: any,
+): string {
+  const fromMapping =
+    fieldTemplate && typeof fieldTemplate === 'object'
+      ? normalizeGroupByPath(fieldTemplate[SECTION_GROUP_BY_KEY])
+      : '';
+  return fromMapping || sectionGroupByFromBlocks(blocks, sectionName);
+}
+
+function groupedItemRows(item: any): unknown[] | null {
+  if (!item || typeof item !== 'object' || Array.isArray(item)) return null;
+  const rows = (item as Record<string, unknown>)[SECTION_GROUP_ROWS_KEY];
+  return Array.isArray(rows) ? rows : null;
+}
+
+function isGroupRowsSource(source: any): boolean {
+  const trimmed = String(source ?? '').trim().replace(/^\$payload\.?/, '');
+  return (
+    trimmed === SECTION_GROUP_ROWS_KEY ||
+    trimmed === `$${SECTION_GROUP_ROWS_KEY}`
+  );
+}
+
+function groupKeyAndLabel(value: unknown): { key: string; label: string } {
+  if (value == null || value === '') return { key: '', label: '' };
+  if (typeof value === 'object' && !Array.isArray(value)) {
+    const record = value as Record<string, unknown>;
+    const id = record.id ?? record.Id;
+    const labelRaw =
+      record.__coreEngineDisplayLabel ??
+      record.__helixDisplayLabel ??
+      record.name ??
+      record.label ??
+      record.title ??
+      record.description ??
+      id;
+    const label = labelRaw == null ? '' : String(labelRaw);
+    const key =
+      id != null && String(id).trim() !== '' ? String(id) : label;
+    return { key, label };
+  }
+  const text = String(value);
+  return { key: text, label: text };
+}
+
+const MAPPING_SORT_LOCALE: Intl.CollatorOptions = { sensitivity: 'base', numeric: true };
+
+/**
+ * Sort key for a mapped value.
+ * Lookup objects use the Display Template label; a resolved string uses that text.
+ */
+function mappingSortKey(value: unknown): string | number {
+  if (value == null || value === '') return '';
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  if (typeof value === 'boolean') return value ? 1 : 0;
+  if (value instanceof Date) return value.getTime();
+  if (typeof value === 'object' && !Array.isArray(value)) {
+    const record = value as Record<string, unknown>;
+    const label =
+      record.__coreEngineDisplayLabel ??
+      record.__helixDisplayLabel ??
+      record.name ??
+      record.label ??
+      record.title ??
+      record.description;
+    if (label != null && String(label).trim() !== '') return String(label).toLowerCase();
+    const id = record.id ?? record.Id;
+    if (id != null && String(id).trim() !== '') return String(id).toLowerCase();
+    return '';
+  }
+  const text = String(value).trim();
+  if (!text) return '';
+  if (/^-?\d+(\.\d+)?$/.test(text)) {
+    const parsed = Number(text);
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  return text.toLowerCase();
+}
+
+function compareMappingSortKeys(left: string | number, right: string | number): number {
+  if (left === '' && right === '') return 0;
+  if (left === '') return 1;
+  if (right === '') return -1;
+  if (typeof left === 'number' && typeof right === 'number') {
+    if (left < right) return -1;
+    if (left > right) return 1;
+    return 0;
+  }
+  return String(left).localeCompare(String(right), undefined, MAPPING_SORT_LOCALE);
+}
+
+function firstMappedTableColumnKey(schema: any, row: Record<string, unknown>): string {
+  const columns = Array.isArray(schema?.columns) ? schema.columns : [];
+  for (const column of columns) {
+    const key = String(column?.key ?? '').trim();
+    if (key && Object.prototype.hasOwnProperty.call(row, key)) return key;
+  }
+  return Object.keys(row)[0] ?? '';
+}
+
+/** Sort grouped table rows by the first mapped column. Empty keys stay last. */
+function sortGroupedTableRows(rows: unknown[], schema: any): unknown[] {
+  if (!Array.isArray(rows) || rows.length < 2) return rows;
+  const sample = rows.find(
+    (row) => row && typeof row === 'object' && !Array.isArray(row),
+  ) as Record<string, unknown> | undefined;
+  const columnKey = sample ? firstMappedTableColumnKey(schema, sample) : '';
+  if (!columnKey) return rows;
+  return [...rows].sort((left, right) => {
+    const leftRow =
+      left && typeof left === 'object' && !Array.isArray(left)
+        ? (left as Record<string, unknown>)
+        : {};
+    const rightRow =
+      right && typeof right === 'object' && !Array.isArray(right)
+        ? (right as Record<string, unknown>)
+        : {};
+    return compareMappingSortKeys(
+      mappingSortKey(leftRow[columnKey]),
+      mappingSortKey(rightRow[columnKey]),
+    );
+  });
+}
+
+function resolveGroupByValue(
+  groupBy: string,
+  payload: unknown,
+  row: unknown,
+  sectionSourcePath: string,
+): unknown {
+  let path = normalizeGroupByPath(groupBy);
+  if (!path) return undefined;
+  const source = String(sectionSourcePath ?? '')
+    .trim()
+    .replace(/^\$payload\.?/, '');
+  const bare = path.replace(/^\$payload\.?/, '').replace(/^\$/, '');
+  if (source && (bare === source || bare.startsWith(`${source}.`))) {
+    path = bare === source ? '$' : `$${bare.slice(source.length + 1)}`;
+  } else if (!path.startsWith('$')) {
+    path = `$${path}`;
+  }
+  return resolvePathForSectionItem(path, payload, row);
+}
+
+function flattenPathFromRows(rows: unknown[], relativePath: string): unknown[] {
+  const relative = String(relativePath ?? '')
+    .trim()
+    .replace(/^\$/, '');
+  if (!relative) return rows;
+  const out: unknown[] = [];
+  let sawNestedArray = false;
+  for (const row of rows) {
+    if (row == null || typeof row !== 'object') continue;
+    const value =
+      relative.includes('.') || relative.startsWith('[')
+        ? getPayloadByPath(relative, row)
+        : (row as Record<string, unknown>)[relative];
+    if (Array.isArray(value)) {
+      sawNestedArray = true;
+      out.push(...value);
+    }
+  }
+  return sawNestedArray ? out : [];
+}
+
+function resolveGroupedOrSourcedTableRows(
+  source: string,
+  payload: unknown,
+  item: unknown,
+  sectionSourcePath: string,
+): unknown[] {
+  const groupedRows = groupedItemRows(item);
+  if (groupedRows) {
+    if (isGroupRowsSource(source)) return groupedRows;
+    const sourceBare = String(source ?? '')
+      .trim()
+      .replace(/^\$payload\.?/, '');
+    const sectionBare = String(sectionSourcePath ?? '')
+      .trim()
+      .replace(/^\$payload\.?/, '');
+    if (sectionBare && sourceBare === sectionBare) return groupedRows;
+    let relative = sourceBare;
+    if (sectionBare && sourceBare.startsWith(`${sectionBare}.`)) {
+      relative = sourceBare.slice(sectionBare.length + 1);
+    } else if (sourceBare.startsWith('$')) {
+      relative = sourceBare.slice(1);
+    } else if (isAbsoluteMappingPath(source) && sourceBare !== sectionBare) {
+      return resolveArrayPathRows(source, payload).rows;
+    }
+    if (relative === SECTION_GROUP_ROWS_KEY) return groupedRows;
+    const nested = flattenPathFromRows(groupedRows, relative);
+    if (nested.length || groupedRows.length === 0) return nested;
+    const fromItem =
+      item != null && typeof item === 'object'
+        ? getPayloadByPath(relative, item)
+        : undefined;
+    return Array.isArray(fromItem) ? fromItem : [];
+  }
+
+  if (isAbsoluteMappingPath(source)) {
+    return resolveArrayPathRows(source, payload).rows;
+  }
+  const relative = String(source ?? '').startsWith('$')
+    ? String(source).slice(1)
+    : String(source ?? '');
+  const fromItem =
+    item != null && typeof item === 'object'
+      ? getPayloadByPath(relative, item)
+      : undefined;
+  return Array.isArray(fromItem) ? fromItem : [];
+}
+
+function groupSourceRows(
+  rows: unknown[],
+  groupBy: string,
+  payload: unknown,
+  sectionSourcePath: string,
+): Array<Record<string, unknown>> {
+  /** @type {Map<string, { key: string; label: string; rows: unknown[] }>} */
+  const buckets = new Map();
+  for (const row of rows) {
+    const resolved = resolveGroupByValue(groupBy, payload, row, sectionSourcePath);
+    const { key, label } = groupKeyAndLabel(resolved);
+    const bucket = buckets.get(key) ?? { key, label, rows: [] };
+    if (!bucket.label && label) bucket.label = label;
+    bucket.rows.push(row);
+    buckets.set(key, bucket);
+  }
+
+  const grouped = [...buckets.values()];
+  grouped.sort((left, right) => {
+    if (left.key === '' && right.key !== '') return 1;
+    if (right.key === '' && left.key !== '') return -1;
+    // Lookup groups sort by Display Template label; string paths sort by that text.
+    return compareMappingSortKeys(
+      mappingSortKey(left.label),
+      mappingSortKey(right.label),
+    );
+  });
+
+  return grouped.map((bucket) => {
+    const first =
+      bucket.rows[0] && typeof bucket.rows[0] === 'object' && !Array.isArray(bucket.rows[0])
+        ? (bucket.rows[0] as Record<string, unknown>)
+        : {};
+    return {
+      ...first,
+      [SECTION_GROUP_LABEL_KEY]: bucket.label,
+      [SECTION_GROUP_ROWS_KEY]: bucket.rows,
+    };
+  });
+}
+
 function expandSourcedSectionInstances(
   fieldTemplate: any,
   sourceArrayPath: any,
@@ -1705,20 +2063,37 @@ function expandSourcedSectionInstances(
   sectionName: any = '',
 ) {
   const { rows } = resolveArrayPathRows(sourceArrayPath, payload);
+  const groupBy = resolveSectionGroupBy(sectionName, fieldTemplate, blocks);
+  const items = groupBy
+    ? groupSourceRows(rows, groupBy, payload, sourceArrayPath)
+    : rows;
   const soleTable = findSoleTableSchema(blocks, fieldSchemas, sectionName);
-  return rows.map((item: any) => {
+  return items.map((item: any) => {
     const instance: Record<string, unknown> = {};
     for (const [fieldName, value] of Object.entries(fieldTemplate ?? {})) {
-      if (fieldName === SECTION_SOURCE_KEY) continue;
-      let resolved = resolveSourcedSectionFieldValue(value, payload, item);
+      if (fieldName === SECTION_SOURCE_KEY || fieldName === SECTION_GROUP_BY_KEY) continue;
       let fieldId = resolveFieldIdByName(sectionName, fieldName, blocks, fieldSchemas);
       let schema = fieldId ? fieldSchemas?.[fieldId] : null;
+      if ((!schema || schema.type !== 'table') && soleTable && isTableMappingObject(value)) {
+        fieldId = soleTable.fieldId;
+        schema = soleTable.schema;
+      }
+      const sortBy = tableSortBy(schema);
+      let resolved = resolveSourcedSectionFieldValue(
+        value,
+        payload,
+        item,
+        sourceArrayPath,
+        sortBy,
+      );
       if ((!schema || schema.type !== 'table') && soleTable && isTableRowArray(resolved)) {
         fieldId = soleTable.fieldId;
         schema = soleTable.schema;
       }
       if (schema?.type === 'table' && isTableRowArray(resolved)) {
-        resolved = projectTableRowsOntoColumns(resolved, schema);
+        const projected = projectTableRowsOntoColumns(resolved, schema);
+        const resolvedSortBy = tableSortBy(schema);
+        resolved = groupBy && !resolvedSortBy ? sortGroupedTableRows(projected, schema) : projected;
       }
       instance[fieldName] = resolved;
     }
@@ -1802,7 +2177,7 @@ export function toAbsoluteColumnPath(source: any, itemPath: any) {
  * @param {unknown} payload
  * @returns {Array<Record<string, unknown>>}
  */
-function resolveTableRowsFromRules( tableRules: any, payload: any) {
+function resolveTableRowsFromRules( tableRules: any, payload: any, sortBy: string = '') {
   if (!tableRules.length) return [];
 
   let sourceArrayPath =
@@ -1822,6 +2197,7 @@ function resolveTableRowsFromRules( tableRules: any, payload: any) {
     sourceRows = resolveSourcePath(sourceArrayPath, payload);
   }
   if (!Array.isArray(sourceRows)) return [];
+  sourceRows = sortRowsByPath(sourceRows, sortBy, payload, '');
 
   return sourceRows.map((sourceRow: any) => {
     if (sourceRow == null || typeof sourceRow !== 'object' || Array.isArray(sourceRow)) {
@@ -1965,6 +2341,8 @@ function buildSectionsFromRules(
         resolveFieldIdByName(rule.section, rule.field, blocks, fieldSchemas);
       const schema = (fieldId && fieldSchemas?.[fieldId]) || null;
       if (schema?.type === 'table') {
+        const sortBy = tableSortBy(schema);
+        if (sortBy) value = sortRowsByPath(value, sortBy, payload, '');
         value = projectTableRowsOntoColumns(value, schema);
       }
     }
@@ -2013,7 +2391,11 @@ function buildSectionsFromRules(
         : tableRules;
 
     if (resolved && !sectionIsSourced) {
-      sections[section][field] = resolveTableRowsFromRules(healedRules, payload);
+      sections[section][field] = resolveTableRowsFromRules(
+        healedRules,
+        payload,
+        tableSortBy(tableSchema),
+      );
       continue;
     }
 
@@ -2093,8 +2475,12 @@ function buildSectionsFromRules(
         rest[key] = nested;
       }
       // Keep `_source` first in Mapping result JSON for sourced sections.
+      const groupBy = toRelativeGroupByPath(
+        resolveSectionGroupBy(sectionName, existing, blocks),
+      );
       sections[sectionName] = {
         [SECTION_SOURCE_KEY]: canonicalizeStoredMappingPath(sourcePath) || sourcePath,
+        ...(groupBy ? { [SECTION_GROUP_BY_KEY]: groupBy } : {}),
         ...rest,
       };
     } else if (!sections[sectionName]) {
@@ -2129,6 +2515,7 @@ function putSourceKeyFirstDeep(value: any): unknown {
   if (Array.isArray(value)) {
     return value.map((entry) => putSourceKeyFirstDeep(entry));
   }
+  if (value instanceof Date) return value;
   if (!value || typeof value !== 'object') return value;
 
   const record = /** @type {Record<string, unknown>} */ (value);
@@ -2136,8 +2523,11 @@ function putSourceKeyFirstDeep(value: any): unknown {
   if (typeof record[SECTION_SOURCE_KEY] === 'string') {
     out[SECTION_SOURCE_KEY] = record[SECTION_SOURCE_KEY];
   }
+  if (typeof record[SECTION_GROUP_BY_KEY] === 'string' && record[SECTION_GROUP_BY_KEY]) {
+    out[SECTION_GROUP_BY_KEY] = record[SECTION_GROUP_BY_KEY];
+  }
   for (const [key, nested] of Object.entries(record)) {
-    if (key === SECTION_SOURCE_KEY) continue;
+    if (key === SECTION_SOURCE_KEY || key === SECTION_GROUP_BY_KEY) continue;
     out[key] = putSourceKeyFirstDeep(nested);
   }
   return out;
@@ -2477,6 +2867,7 @@ export function parseMappingResultToRules( mappingResult: any, blocks: any, fiel
         }
         continue;
       }
+      if (fieldName === SECTION_GROUP_BY_KEY) continue;
 
       const fieldId = resolveFieldIdByName(sectionName, fieldName, blocks, fieldSchemas);
 
@@ -2772,7 +3163,9 @@ export function applyFieldMapping( payload: any, mappingSpec: any, template: any
   return {
     fieldsExport,
     validation,
-    mappingResult: Array.isArray(mappingSpec.rules) ? buildMappingResultFromRules(mappingSpec.rules) : null,
+    mappingResult: Array.isArray(mappingSpec.rules)
+      ? buildMappingResultFromRules(mappingSpec.rules, template)
+      : null,
     ...merged,
   };
 }
@@ -2796,7 +3189,7 @@ export function previewFieldMapping( payload: any, mappingSpec: any, template: a
     validateMappingSourcePaths(mappingSpec.rules ?? [], payload),
   );
   const mappingResult = Array.isArray(mappingSpec.rules)
-    ? buildMappingResultFromRules(mappingSpec.rules)
+    ? buildMappingResultFromRules(mappingSpec.rules, template)
     : null;
 
   return { fieldsExport, validation, mappingResult, raw: mappingResult ?? fieldsExport };
@@ -2851,7 +3244,7 @@ export function collectMappedSectionFieldKeys(mappingSpec: any): Set<string> {
     const field = rule?.field;
     if (typeof section !== 'string' || !section.trim()) continue;
     if (typeof field !== 'string' || !field.trim()) continue;
-    if (field === SECTION_SOURCE_KEY) continue;
+    if (field === SECTION_SOURCE_KEY || field === SECTION_GROUP_BY_KEY) continue;
     keys.add(`${section}\0${field}`);
   }
   return keys;

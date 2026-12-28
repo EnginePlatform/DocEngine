@@ -105,6 +105,11 @@ export interface DocumentSectionData {
   hideTitleInPreview?: boolean;
   /** When true, PDF keeps section content together (unbreakable). HTML preview unchanged. */
   keepOnOnePage?: boolean;
+  /**
+   * When set with a section `_source` array, bucket rows by this path and emit
+   * one section instance per distinct group.
+   */
+  groupBy?: string;
   visibility?: SectionVisibilityRule | null;
   [key: string]: unknown;
 }

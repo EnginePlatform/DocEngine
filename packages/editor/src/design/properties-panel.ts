@@ -150,6 +150,13 @@ export function createPropertiesPanel({
         ${infoTipHtml('PDF only. Keeps this section\'s context (title, fields, and tables) together so a header is not left alone at the bottom of a page. May move the whole section to the next page when it no longer fits.')}
       </span>
     </label>
+    <label class="schema-form__row">
+      <span class="schema-form__label-row">
+        <span>Group by</span>
+        ${infoTipHtml('When this section is mapped to a source array, bucket rows by this path and print one section copy per group. Path is relative to each source row, for example item.test_id.test_group_id. Map the group name to $__group and the grouped rows to $__rows. Leave empty to repeat once per source row.')}
+      </span>
+      <input type="text" data-field="section-group-by" placeholder="item.test_id.test_group_id" />
+    </label>
     <label class="schema-form__row schema-form__row--checkbox">
       <input type="checkbox" data-field="section-visibility-enabled" />
       <span>Show/hide by field value</span>
@@ -542,6 +549,8 @@ export function createPropertiesPanel({
         !!data.eachRowOnNewPage;
       sectionWrap.querySelector('[data-field="section-keep-on-one-page"]').checked =
         !!data.keepOnOnePage;
+      sectionWrap.querySelector('[data-field="section-group-by"]').value =
+        data.groupBy != null ? String(data.groupBy) : '';
       const visibility = data.visibility ?? null;
       populateSectionVisibilityFields(visibility?.fieldId ?? '');
       sectionVisibilityEnabled.checked = !!visibility?.fieldId;
@@ -667,6 +676,8 @@ export function createPropertiesPanel({
       const keepOnOnePage = !!sectionWrap.querySelector(
         '[data-field="section-keep-on-one-page"]',
       )?.checked;
+      const groupBy =
+        sectionWrap.querySelector('[data-field="section-group-by"]')?.value?.trim() ?? '';
       const visibility = readSectionVisibilityRule();
       await onSaveSection?.({
         blockIndex: sectionBlockIndex,
@@ -678,6 +689,7 @@ export function createPropertiesPanel({
         borderBottom,
         eachRowOnNewPage,
         keepOnOnePage,
+        groupBy,
         visibility,
         sectionEl: sectionTarget,
       });

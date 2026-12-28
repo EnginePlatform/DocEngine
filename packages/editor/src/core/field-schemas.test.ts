@@ -624,11 +624,13 @@ describe('readonly schema helpers', () => {
         hideHeader: true,
         hideBorders: true,
         allowAddRows: true,
+        sortBy: 'parameter.sort',
       },
       'table',
     );
     assert.equal(next.hideHeader, true);
     assert.equal(next.hideBorders, true);
     assert.equal(next.allowAddRows, true);
+    assert.equal(next.sortBy, 'parameter.sort');
   });
 });

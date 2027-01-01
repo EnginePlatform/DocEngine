@@ -66,6 +66,8 @@ describe('generateHtmlFromTemplate', () => {
     });
 
     assert.match(html, /\.preview-document \.vision-table\{[^}]*width:100%/);
+    assert.match(html, /\.preview-document \.vision-table--borders-horizontal/);
+    assert.match(html, /\.preview-document \.vision-table--borders-outline/);
     assert.match(html, /class="document-table"[^>]*>[\s\S]*<table[^>]*class="vision-table"/);
     assert.match(html, new RegExp(`data-field-id="${cell1}"`));
     assert.match(html, new RegExp(`data-field-id="${cell2}"`));

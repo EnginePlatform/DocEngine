@@ -18,6 +18,8 @@ describe('preview-html-styles', () => {
     assert.match(css, /\.document-section__header\s*\{/);
     assert.match(css, /\.document-section--border-top/);
     assert.match(css, /\.vision-table\s*,/);
+    assert.match(css, /\.vision-table--borders-horizontal/);
+    assert.match(css, /\.vision-table--borders-outline/);
     assert.match(css, /white-space:\s*normal/);
     assert.match(css, /--doc-page-width:/);
     assert.match(css, /list-style:\s*disc/);

@@ -34,7 +34,7 @@ export async function ensureDocEngineAssets(component) {
   }
   // LWS-safe PDF preview: native browser PDF plugin inside Static Resource iframe.
   // Cache-bust static resources when layout/voice CSS+JS change (SF CDN is sticky).
-  const ASSET_V = 'preview-stack-22';
+  const ASSET_V = 'table-borders-24';
   window.__DOCENGINE_PDF_VIEWER_URL__ = `${pdfViewer}/viewer.html?v=${ASSET_V}`;
   await Promise.all([
     loadStyle(component, `${editorCss}?v=${ASSET_V}`),

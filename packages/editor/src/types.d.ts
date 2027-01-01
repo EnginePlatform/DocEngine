@@ -291,6 +291,8 @@ export interface TableColumnDef {
   width?: string;
 }
 
+export type TableBordersMode = 'grid' | 'horizontal' | 'outline' | 'none';
+
 export interface TableFieldSchema extends FieldSchemaBase {
   type: 'table';
   columns: TableColumnDef[];
@@ -304,7 +306,12 @@ export interface TableFieldSchema extends FieldSchemaBase {
   cellSourceLabelField?: string;
   /** When true, omit the column header row. */
   hideHeader?: boolean;
-  /** When true, render the table without cell borders. */
+  /**
+   * Table line style. Omitted means `grid`.
+   * `hideBorders: true` is treated as `none` when `borders` is unset.
+   */
+  borders?: TableBordersMode;
+  /** When true, render the table without cell borders. Legacy alias for `borders: 'none'`. */
   hideBorders?: boolean;
   /** When true, show a leading column of row labels (e.g. OD / OS). */
   showRowLabels?: boolean;
@@ -762,6 +769,11 @@ export interface ListPickerOptions {
   selected: string[];
   withCode?: boolean;
   multi: boolean;
+  /**
+   * Single-select only. When true, Enter with no highlighted row and a click on the
+   * already-selected row both confirm the current selection.
+   */
+  preserveSelection?: boolean;
   /** When set, search input triggers debounced remote lookups instead of filtering local items. */
   remoteSearch?: ListPickerRemoteSearch;
 }
@@ -1787,6 +1799,8 @@ export function pickFillFieldFromToken(
     root?: ParentNode;
     /** When set, overrides pageSetup.autoAdvanceFillFields for this pick. */
     advanceToNext?: boolean;
+    /** Set when reached by auto-advance; logical fields then ask in a modal. */
+    autoAdvanced?: boolean;
   },
 ): Promise<FieldValue | undefined>;
 

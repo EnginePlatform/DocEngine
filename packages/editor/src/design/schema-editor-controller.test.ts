@@ -357,4 +357,48 @@ describe('schema-editor-controller readonly', () => {
     assert.ok(result);
     assert.equal('readonly' in result.schema, false);
   });
+
+  it('loads legacy hideBorders as None and saves table borders modes', () => {
+    installDom();
+    const body = document.createElement('div');
+    document.body.appendChild(body);
+
+    const controller = createSchemaEditorController({ body });
+    const schema = {
+      type: 'table',
+      name: 'Results',
+      label: 'Results',
+      columns: [{ key: 'parameter', label: 'Parameter' }],
+      hideBorders: true,
+    };
+
+    controller.load('results', schema, {
+      sectionName: 'Main',
+      blocks: [],
+      fieldSchemas: { results: schema },
+    });
+
+    const select = body.querySelector('[data-field="borders"]') as HTMLSelectElement | null;
+    assert.ok(select);
+    assert.equal(select.value, 'none');
+
+    const setBorders = (mode: string) => {
+      for (const option of [...select.querySelectorAll('option')]) {
+        if (option.value === mode) option.setAttribute('selected', '');
+        else option.removeAttribute('selected');
+      }
+    };
+
+    setBorders('horizontal');
+    const result = controller.trySave();
+    assert.ok(result);
+    assert.equal(result.schema.borders, 'horizontal');
+    assert.equal('hideBorders' in result.schema, false);
+
+    setBorders('grid');
+    const grid = controller.trySave();
+    assert.ok(grid);
+    assert.equal('borders' in grid.schema, false);
+    assert.equal('hideBorders' in grid.schema, false);
+  });
 });

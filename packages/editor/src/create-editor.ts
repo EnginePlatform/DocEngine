@@ -74,6 +74,7 @@ import {
   registerFormulaFunction,
   omitMappedFields,
   createMappingRulesFromDrop,
+  resolveTableBorders,
 } from '@docengine/engine';
 import { applyMappingBadges } from './ui/field-mapping-badges.js';
 import {
@@ -1279,6 +1280,7 @@ export function createEditor(options: any = {}) {
   const openImage =
     options.pickers?.openImagePicker ?? ((opts: any) => imageModal.open(opts));
   const openDate = options.pickers?.openDatePicker;
+  const openLogical = options.pickers?.openLogicalPicker;
 
   const pickerCallbacks = {
     ...(options.pickers ?? {}),
@@ -1289,6 +1291,9 @@ export function createEditor(options: any = {}) {
     openIntegerPicker: (opts: any) => guardNestedModal(Promise.resolve(openInteger(opts))),
     openSignaturePicker: (opts: any) => guardNestedModal(Promise.resolve(openSignature(opts))),
     openImagePicker: (opts: any) => guardNestedModal(Promise.resolve(openImage(opts))),
+    openLogicalPicker: openLogical
+      ? (opts: any) => guardNestedModal(Promise.resolve(openLogical(opts)))
+      : undefined,
     openDatePicker: openDate
       ? (opts: any) =>
           guardNestedModal(Promise.resolve(openDate({ ...opts, parent: fieldModalParent })))
@@ -1369,7 +1374,7 @@ export function createEditor(options: any = {}) {
   function isTableWidthOnlyChange(prev: any, next: any) {
     if (!prev || prev.type !== 'table' || next?.type !== 'table') return false;
     if (!!prev.hideHeader !== !!next.hideHeader) return false;
-    if (!!prev.hideBorders !== !!next.hideBorders) return false;
+    if (resolveTableBorders(prev) !== resolveTableBorders(next)) return false;
     if (!!prev.allowAddRows !== !!next.allowAddRows) return false;
     if (String(prev.sortBy ?? '') !== String(next.sortBy ?? '')) return false;
     if (String(prev.name ?? prev.label ?? '') !== String(next.name ?? next.label ?? '')) return false;
@@ -1388,7 +1393,7 @@ export function createEditor(options: any = {}) {
   function isTableColumnIdentityUnchanged(prev: any, next: any) {
     if (!prev || prev.type !== 'table' || next?.type !== 'table') return false;
     if (!!prev.hideHeader !== !!next.hideHeader) return false;
-    if (!!prev.hideBorders !== !!next.hideBorders) return false;
+    if (resolveTableBorders(prev) !== resolveTableBorders(next)) return false;
     if (!!prev.allowAddRows !== !!next.allowAddRows) return false;
     if (String(prev.sortBy ?? '') !== String(next.sortBy ?? '')) return false;
     if (!!prev.showRowLabels !== !!next.showRowLabels) return false;

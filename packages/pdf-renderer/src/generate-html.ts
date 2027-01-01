@@ -48,6 +48,9 @@ body{margin:0;padding:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,
 .preview-document .vision-table col:last-child,.preview-document .vision-table thead th:last-child,.preview-document .vision-table tbody td:last-child{width:auto;min-width:0;max-width:none}
 .preview-document .vision-table th,.preview-document .vision-table td{border:1px solid #d1d5db;padding:6px 10px;text-align:left;overflow:visible;white-space:normal}
 .preview-document .vision-table--borderless th,.preview-document .vision-table--borderless td{border:none}
+.preview-document .vision-table--borders-horizontal th,.preview-document .vision-table--borders-horizontal td{border-left:none;border-right:none;border-top:1px solid #d1d5db;border-bottom:1px solid #d1d5db}
+.preview-document .vision-table--borders-outline{border:1px solid #d1d5db}
+.preview-document .vision-table--borders-outline th,.preview-document .vision-table--borders-outline td{border:none}
 .preview-document .vision-table th{font-family:inherit;font-size:inherit;font-weight:inherit;font-style:inherit;color:inherit;text-transform:none;letter-spacing:normal;text-align:inherit;background:#f9fafb}
 `.trim();
 

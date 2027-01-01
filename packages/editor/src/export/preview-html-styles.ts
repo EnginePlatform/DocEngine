@@ -379,6 +379,25 @@ body {
 .preview-document .vision-table--borderless td {
   border: none;
 }
+.vision-table--borders-horizontal th,
+.vision-table--borders-horizontal td,
+.preview-document .vision-table--borders-horizontal th,
+.preview-document .vision-table--borders-horizontal td {
+  border-left: none;
+  border-right: none;
+  border-top: 1px solid #999;
+  border-bottom: 1px solid #999;
+}
+.vision-table--borders-outline,
+.preview-document .vision-table--borders-outline {
+  border: 1px solid #999;
+}
+.vision-table--borders-outline th,
+.vision-table--borders-outline td,
+.preview-document .vision-table--borders-outline th,
+.preview-document .vision-table--borders-outline td {
+  border: none;
+}
 .vision-table__row-label,
 .vision-table__row-label-head {
   font-weight: 600;

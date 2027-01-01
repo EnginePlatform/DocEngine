@@ -203,6 +203,12 @@ export {
 } from './core/field-schemas.js';
 
 export {
+  resolveTableBorders,
+  isTableBordersMode,
+} from './core/table-borders.js';
+export type { TableBordersMode } from './core/table-borders.js';
+
+export {
   getRepeaterFieldSchemas,
   normalizeRepeaterSchema,
   isLegacyRepeaterInstancesWrapper,

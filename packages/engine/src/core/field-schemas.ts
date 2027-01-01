@@ -6,6 +6,7 @@ import {
   renameTableColumnInFormulas,
 } from './formula-field-index.js';
 import type { EditorBlock, FieldHandler, FieldSchema } from '../types.js';
+import { resolveTableBorders } from './table-borders.js';
 
 type TableRow = { key: string; label?: string };
 /** Soft schema bag — plugins add many optional keys beyond FieldSchema. */
@@ -805,7 +806,9 @@ export function convertSchemaType(schema: any, newType: any, catalogProvider: an
     next.cellType = schema.cellType ?? next.cellType;
     next.cellItems = schema.cellItems ?? next.cellItems;
     if (schema.hideHeader) next.hideHeader = true;
-    if (schema.hideBorders) next.hideBorders = true;
+    const borders = resolveTableBorders(schema);
+    if (borders !== 'grid') next.borders = borders;
+    if (borders === 'none') next.hideBorders = true;
     if (schema.allowAddRows) next.allowAddRows = true;
     if (typeof schema.sortBy === 'string' && schema.sortBy.trim()) {
       next.sortBy = schema.sortBy.trim();

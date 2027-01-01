@@ -1,6 +1,6 @@
 import { getFieldTypes } from './field-palette.js';
 import { getFieldHandler } from '../fields/handlers/registry.js';
-import { convertSchemaType, buildTableColumnsFromLabels, isCellFieldId, normalizeStoredColumnWidth } from '../core/field-schemas.js';
+import { convertSchemaType, buildTableColumnsFromLabels, isCellFieldId, normalizeStoredColumnWidth, resolveTableBorders, isTableBordersMode } from '../core/field-schemas.js';
 import {
   parseRepeaterTemplateImport,
   applyRepeaterTemplateImport,
@@ -631,9 +631,17 @@ export function createSchemaEditorController({
           <input type="checkbox" data-field="hideHeader" ${schema.hideHeader ? 'checked' : ''} />
           <span>Hide header</span>
         </label>
-        <label class="schema-form__row schema-form__row--checkbox">
-          <input type="checkbox" data-field="hideBorders" ${schema.hideBorders ? 'checked' : ''} />
-          <span>Hide borders</span>
+        <label class="schema-form__row">
+          <span class="schema-form__label-row">
+            <span>Borders</span>
+            ${infoTipHtml('Grid draws every cell line. Horizontal keeps row lines only. Outline keeps the outer box. None removes table lines.')}
+          </span>
+          <select data-field="borders">
+            <option value="grid"${resolveTableBorders(schema) === 'grid' ? ' selected' : ''}>Grid</option>
+            <option value="horizontal"${resolveTableBorders(schema) === 'horizontal' ? ' selected' : ''}>Horizontal</option>
+            <option value="outline"${resolveTableBorders(schema) === 'outline' ? ' selected' : ''}>Outline</option>
+            <option value="none"${resolveTableBorders(schema) === 'none' ? ' selected' : ''}>None</option>
+          </select>
         </label>
         <label class="schema-form__row schema-form__row--checkbox">
           <input type="checkbox" data-field="allowAddRows" ${schema.allowAddRows ? 'checked' : ''} />
@@ -939,7 +947,14 @@ export function createSchemaEditorController({
       } else {
         delete result.hideHeader;
       }
-      if (body.querySelector('[data-field="hideBorders"]')?.checked) {
+      const bordersRaw = body.querySelector('[data-field="borders"]')?.value ?? 'grid';
+      const borders = isTableBordersMode(bordersRaw) ? bordersRaw : 'grid';
+      if (borders !== 'grid') {
+        result.borders = borders;
+      } else {
+        delete result.borders;
+      }
+      if (borders === 'none') {
         result.hideBorders = true;
       } else {
         delete result.hideBorders;

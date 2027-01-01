@@ -3,6 +3,7 @@
  */
 import { isPivotTableValue, createEmptyPivotValue, formatNumericDisplay } from '@docengine/engine';
 import { createDragHandle } from '../ui/drag-handle.js';
+import { applyTableBorderClasses } from './table-border-class.js';
 
 /** Default first-column width (row labels). Wider than vision-table's 3em row index. */
 export const PIVOT_ROW_LABEL_DEFAULT_WIDTH = '8em';
@@ -123,7 +124,7 @@ export function buildPivotTableElement(
   table.dataset.pivotFieldId = fieldId;
   table.style.width = '100%';
   table.style.tableLayout = 'fixed';
-  if (schema.hideBorders) table.classList.add('vision-table--borderless');
+  applyTableBorderClasses(table, schema);
 
   const colgroup = document.createElement('colgroup');
   const labelCol = document.createElement('col');

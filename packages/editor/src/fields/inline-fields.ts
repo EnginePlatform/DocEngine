@@ -1101,6 +1101,10 @@ export function readTokenValue(token: any) {
   }
 
   const raw = token.dataset.value;
+  // data-value stores booleans as text; logical fields only accept real booleans.
+  if ((raw === 'true' || raw === 'false') && token.classList.contains('field-token--logical')) {
+    return raw === 'true';
+  }
   if (!raw && raw !== '0') {
     if (token.classList.contains('field-token--image') || token.querySelector?.('img.field-token__thumb')) {
       return resolveImageValueFromToken(token);
@@ -2225,6 +2229,41 @@ export function cycleLogicalValue(value: unknown): boolean {
   const current = normalizeLogicalValue(value);
   if (current !== true && current !== false) return true;
   return !current;
+}
+
+function isLogicalField(schema: any, def: any) {
+  return schema?.type === 'logical' || def?.picker === 'logical';
+}
+
+function canPromptLogicalValue(callbacks: any) {
+  return (
+    typeof callbacks?.openLogicalPicker === 'function' ||
+    typeof callbacks?.openListPicker === 'function'
+  );
+}
+
+/** Ask for an explicit Yes/No answer in a modal. Rejects on cancel. */
+async function promptLogicalValue(title: string, value: unknown, callbacks: any) {
+  const current = normalizeLogicalValue(value);
+  if (typeof callbacks.openLogicalPicker === 'function') {
+    return normalizeLogicalValue(await callbacks.openLogicalPicker({ title, value: current }));
+  }
+  const result = await callbacks.openListPicker({
+    title,
+    items: [
+      { id: 'yes', label: 'Yes' },
+      { id: 'no', label: 'No' },
+    ],
+    selected: current === null ? [] : [current ? 'Yes' : 'No'],
+    withCode: false,
+    multi: false,
+    allowManualEdit: false,
+    preserveSelection: true,
+  });
+  const picked = String((Array.isArray(result) ? result[0] : result) ?? '').trim().toLowerCase();
+  if (picked === 'yes') return true;
+  if (picked === 'no') return false;
+  return null;
 }
 
 export async function openFieldPicker(fieldId: any, currentValue: any, callbacks: any) {
@@ -3669,7 +3708,8 @@ export function refreshFieldSchemaInDom(fieldId: any, context: any, root: any = 
  * Open the fill-mode value picker for a field token (click or keyboard).
  * On successful modal save (OK / Ctrl+Enter / Clear), advances to the next editable
  * field and opens its picker. Cancel keeps focus on the current field.
- * Logical (inline Yes/No) fields do not advance.
+ * Logical fields toggle inline and do not advance when activated directly. When
+ * reached by auto-advance, they ask for Yes/No in a modal and then advance.
  * @returns {Promise<unknown | undefined>} next value, or undefined when cancelled / not editable
  */
 export async function pickFillFieldFromToken(
@@ -3740,9 +3780,21 @@ export async function pickFillFieldFromToken(
   const advanceToNext = resolveAdvanceToNext();
   const def = registry?.getFieldDef?.(fieldId);
 
+  const reachedByAdvance = options.autoAdvanced === true && isLogicalField(schema, def);
+  if (reachedByAdvance && !canPromptLogicalValue(callbacks)) {
+    // Never toggle a logical value the user did not choose.
+    return undefined;
+  }
+
   token.classList.add('field-token--active');
   try {
-    const next = await openFieldPicker(fieldId, current, callbacks);
+    const next = reachedByAdvance
+      ? await promptLogicalValue(
+          def?.label ?? schema?.label ?? placeholder ?? fieldId,
+          resolvePickerInitialValue(current, fieldId, callbacks),
+          callbacks,
+        )
+      : await openFieldPicker(fieldId, current, callbacks);
     // Paint the token before onUpdate so computed-field sync scrapes the new value.
     // onUpdate may still remount the node (structure/save); refresh the live token after.
     if (token.isConnected) {
@@ -3768,7 +3820,7 @@ export async function pickFillFieldFromToken(
     const getSchemas = () =>
       registry?.getFieldSchemas?.() ?? callbacks.fieldSchemas ?? fieldSchemas ?? {};
     const nextToken =
-      advanceToNext && shouldAdvanceFillFieldAfterPicker(schema, def)
+      advanceToNext && (reachedByAdvance || shouldAdvanceFillFieldAfterPicker(schema, def))
         ? getNextEditableFillFieldToken(holder, currentToken, getSchemas)
         : null;
 
@@ -3789,6 +3841,7 @@ export async function pickFillFieldFromToken(
         void pickFillFieldFromToken(nextToken, callbacks, onUpdate, {
           schema: nextSchema,
           root: holder,
+          autoAdvanced: true,
         });
       }, holder);
     } else {

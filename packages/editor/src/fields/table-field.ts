@@ -10,6 +10,7 @@ import {
   isSchemaReadonly,
   resolveSchemaDefaultValue,
 } from '../core/field-schemas.js';
+import { applyTableBorderClasses } from './table-border-class.js';
 import { evaluateComputedField } from '../core/computed-formula.js';
 import {
   applyFieldDisplayStyle,
@@ -308,7 +309,9 @@ export function tableSegmentHasContent(
       return true;
     }
   }
-  return false;
+  // Hide empty drops blank data rows. A table that still shows its header
+  // remains as a header-only legend so later hideHeader tables keep column titles.
+  return hideEmpty && tableSchema?.hideHeader !== true;
 }
 
 /** True when the table has at least one required empty cell (shown as placeholder). */
@@ -559,8 +562,8 @@ function applyTablePresentation(table: any, tableSchema: any, { forceVisibleChro
   table.style.maxWidth = 'none';
   table.style.tableLayout = 'fixed';
   table.style.whiteSpace = 'normal';
-  if (!forceVisibleChrome && tableSchema?.hideBorders) {
-    table.classList.add('vision-table--borderless');
+  if (!forceVisibleChrome) {
+    applyTableBorderClasses(table, tableSchema);
   }
   if (!forceVisibleChrome && tableSchema?.hideHeader) {
     table.classList.add('vision-table--no-header');
@@ -585,7 +588,7 @@ export function buildTableElement(tableFieldId: any, fieldValues: any, options: 
 
   const table = document.createElement('table');
   // Design mode always shows header labels and borders for editing,
-  // even when hideHeader / hideBorders are set for fill/preview/PDF.
+  // even when hideHeader / borders are set for fill/preview/PDF.
   applyTablePresentation(table, tableSchema, { forceVisibleChrome: !!designMode });
   const includeRowLabels = shouldShowRowLabels(tableSchema, tableRows);
   table.appendChild(buildColgroup(tableSchema, includeRowLabels));
@@ -776,7 +779,9 @@ export function buildPreviewTableElement(tableFieldId: any, fieldValues: any, op
     tbody.appendChild(tr);
   }
 
-  if (!tbody.childNodes.length && !showEmptyRows) return null;
+  if (!tbody.childNodes.length && !showEmptyRows) {
+    if (tableSchema?.hideHeader) return null;
+  }
 
   table.appendChild(tbody);
   syncHeaderWidthsFromColgroup(table);

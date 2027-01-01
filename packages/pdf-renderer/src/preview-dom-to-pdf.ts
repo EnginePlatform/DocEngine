@@ -631,7 +631,13 @@ function convertVisionTable(tableEl: any, ctx: PdfCtx): Record<string, any> | nu
       dontBreakRows: true,
     },
     layout: resolveVisionTablePdfLayout({
-      hideBorders: tableEl.classList.contains('vision-table--borderless'),
+      borders: tableEl.classList.contains('vision-table--borderless')
+        ? 'none'
+        : tableEl.classList.contains('vision-table--borders-horizontal')
+          ? 'horizontal'
+          : tableEl.classList.contains('vision-table--borders-outline')
+            ? 'outline'
+            : 'grid',
     }),
     margin: [0, 0, 0, 8],
   };

@@ -113,6 +113,49 @@ describe('createListModal manual edit visibility', () => {
     assert.equal(rows[1]?.querySelector('input')?.checked, true);
   });
 
+  it('clicking the selected row confirms it with preserveSelection', async () => {
+    installDom();
+    const { createListModal } = await import('./list-modal.js');
+    const result = createListModal().open({
+      title: 'Q',
+      items: [
+        { id: 'yes', label: 'Yes' },
+        { id: 'no', label: 'No' },
+      ],
+      multi: false,
+      selected: ['No'],
+      preserveSelection: true,
+    });
+    const input = document.querySelectorAll('.list-item input')[1];
+    input.dispatchEvent(new Event('click', { bubbles: true }));
+    assert.deepEqual(await result, ['No']);
+  });
+
+  it('Enter keeps the current selection with preserveSelection', async () => {
+    installDom();
+    const { createListModal } = await import('./list-modal.js');
+    const modal = createListModal();
+    const items = [
+      { id: 'yes', label: 'Yes' },
+      { id: 'no', label: 'No' },
+    ];
+    const pressEnter = () => {
+      const enterEvent = new Event('keydown', { bubbles: true, cancelable: true });
+      Object.defineProperty(enterEvent, 'key', { value: 'Enter' });
+      document.querySelector('.modal__search')?.dispatchEvent(enterEvent);
+    };
+
+    for (const [selected, expected] of [['No', ['No']], ['', []]] as const) {
+      const result = modal.open({ title: 'Q', items, multi: false, selected, preserveSelection: true });
+      pressEnter();
+      assert.deepEqual(await result, expected);
+    }
+
+    const fallback = modal.open({ title: 'Q', items, multi: false, selected: 'No' });
+    pressEnter();
+    assert.deepEqual(await fallback, ['Yes']);
+  });
+
   it('clicking a row sets keyboard highlight', async () => {
     installDom();
     const { createListModal } = await import('./list-modal.js');

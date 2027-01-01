@@ -289,6 +289,7 @@ export function getNextEditableFillFieldToken(
 
 /**
  * Logical fields cycle inline (no modal) — do not auto-advance after activate.
+ * pickFillFieldFromToken overrides this when it asked for the value in a modal.
  */
 export function shouldAdvanceFillFieldAfterPicker(schema: any, def: any = null) {
   if (schema?.type === 'logical' || def?.picker === 'logical') return false;

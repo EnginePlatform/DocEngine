@@ -97,6 +97,32 @@ describe('table presentation options', () => {
     assert.equal(table.querySelector('thead'), null);
   });
 
+  it('applies horizontal and outline border classes in preview', () => {
+    const horizontal = buildPreviewTableElement(tableId, {
+      [`${tableId}_row1_id`]: '1',
+      [`${tableId}_row1_items`]: 'a',
+    }, {
+      fieldSchemas: {
+        ...fieldSchemas,
+        [tableId]: { ...fieldSchemas[tableId], hideBorders: false, borders: 'horizontal' },
+      },
+    });
+    assert.equal(horizontal.classList.contains('vision-table--borders-horizontal'), true);
+    assert.equal(horizontal.classList.contains('vision-table--borderless'), false);
+
+    const outline = buildPreviewTableElement(tableId, {
+      [`${tableId}_row1_id`]: '1',
+      [`${tableId}_row1_items`]: 'a',
+    }, {
+      fieldSchemas: {
+        ...fieldSchemas,
+        [tableId]: { ...fieldSchemas[tableId], hideBorders: false, borders: 'outline' },
+      },
+    });
+    assert.equal(outline.classList.contains('vision-table--borders-outline'), true);
+    assert.equal(outline.classList.contains('vision-table--borderless'), false);
+  });
+
   it('styles empty design-mode cells like fill-mode highlights (no value color)', () => {
     const table = buildTableElement(tableId, {}, {
       designMode: true,
@@ -813,5 +839,61 @@ describe('table readonly when filling', () => {
       ],
     });
     assert.ok(table.querySelector('[data-action="remove-table-row"]'));
+  });
+});
+
+describe('hide empty table preview', () => {
+  const tableId = 'legend_table';
+  const fieldSchemas = {
+    [tableId]: {
+      type: 'table',
+      label: 'Table',
+      name: 'Table',
+      columns: [
+        { key: 'parameter', label: 'Parameter' },
+        { key: 'result', label: 'Result' },
+      ],
+      rows: [{ key: 'row1', label: '' }],
+    },
+    [`${tableId}_row1_parameter`]: { type: 'text', label: 'Parameter' },
+    [`${tableId}_row1_result`]: { type: 'text', label: 'Result' },
+  };
+
+  it('keeps a header-only table when hide empty drops every data row', () => {
+    const table = buildPreviewTableElement(
+      tableId,
+      {
+        [`${tableId}_row1_parameter`]: '',
+        [`${tableId}_row1_result`]: '',
+      },
+      {
+        fieldSchemas,
+        previewContext: { hideEmptyValues: true, fieldSchemas },
+        tableRows: [{ key: 'row1', label: '' }],
+      },
+    );
+    assert.ok(table);
+    assert.match(table.querySelector('thead')?.textContent ?? '', /Parameter/);
+    assert.equal(table.querySelectorAll('tbody tr').length, 0);
+  });
+
+  it('omits an empty hideHeader table when hide empty drops every data row', () => {
+    const hiddenSchemas = {
+      ...fieldSchemas,
+      [tableId]: { ...fieldSchemas[tableId], hideHeader: true },
+    };
+    const table = buildPreviewTableElement(
+      tableId,
+      {
+        [`${tableId}_row1_parameter`]: '',
+        [`${tableId}_row1_result`]: '',
+      },
+      {
+        fieldSchemas: hiddenSchemas,
+        previewContext: { hideEmptyValues: true, fieldSchemas: hiddenSchemas },
+        tableRows: [{ key: 'row1', label: '' }],
+      },
+    );
+    assert.equal(table, null);
   });
 });

@@ -22,6 +22,8 @@ export {
   isTableCellInheritedReadonly,
   isFieldEditableInFillMode,
   convertSchemaType,
+  resolveTableBorders,
+  isTableBordersMode,
   createDefaultSchema,
   createDefaultBlockData,
   syncBlocksAfterSchemaChange,

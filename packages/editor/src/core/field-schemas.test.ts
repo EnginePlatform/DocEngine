@@ -633,4 +633,19 @@ describe('readonly schema helpers', () => {
     assert.equal(next.allowAddRows, true);
     assert.equal(next.sortBy, 'parameter.sort');
   });
+
+  it('preserves table borders mode when converting table to table', () => {
+    const next = convertSchemaType(
+      {
+        type: 'table',
+        name: 'grid',
+        label: 'Grid',
+        columns: [{ key: 'col1', label: 'Col1' }],
+        borders: 'horizontal',
+      },
+      'table',
+    );
+    assert.equal(next.borders, 'horizontal');
+    assert.equal('hideBorders' in next, false);
+  });
 });

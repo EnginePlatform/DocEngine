@@ -113,6 +113,7 @@ export function createListModal({ parent = null }: { parent?: HTMLElement | null
   let selectedLabels = new Set<string>();
   let showCode = false;
   let multi = true;
+  let preserveSelection = false;
   let remoteSearchFn: any = null;
   let searchGeneration = 0;
   let searchDebounceTimer: any = null;
@@ -237,6 +238,16 @@ export function createListModal({ parent = null }: { parent?: HTMLElement | null
   listRoot.addEventListener('click', (e) => {
     const row = (e.target as Element | null)?.closest('.list-item');
     if (!row || !listRoot.contains(row)) return;
+    // Re-clicking a checked radio fires no change event, so confirm it here.
+    if (
+      preserveSelection &&
+      !multi &&
+      (e.target as Element).tagName === 'INPUT' &&
+      selectedLabels.has((row as HTMLElement).dataset.label ?? '')
+    ) {
+      confirmSelection();
+      return;
+    }
     setActiveListRowFromElement(row);
     // Return focus to search so ↑↓ keep driving the highlight, not radio groups.
     searchInput.focus({ preventScroll: true });
@@ -436,6 +447,10 @@ export function createListModal({ parent = null }: { parent?: HTMLElement | null
       activateHighlightedListRow();
       return true;
     }
+    if (preserveSelection) {
+      confirmSelection();
+      return true;
+    }
     return selectFirstVisibleItem();
   }
 
@@ -565,10 +580,12 @@ export function createListModal({ parent = null }: { parent?: HTMLElement | null
     allowManualEdit: manualEdit = false,
     initialText = '',
     textStyle = null,
+    preserveSelection: keepSelection = false,
   }: any) {
     return new Promise((resolve, reject) => {
       resolvePromise = resolve;
       rejectPromise = reject;
+      preserveSelection = !!keepSelection;
 
       allowManualEdit = !!manualEdit;
       remoteSearchFn = remoteSearch?.search ?? null;

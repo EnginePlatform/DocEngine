@@ -1675,4 +1675,43 @@ describe('renderDocumentPreview', () => {
     );
     assert.deepEqual(rowCounts, [3, 2]);
   });
+
+  it('keeps a header-only empty table when hideEmptyValues is true', () => {
+    const tableId = 'main_table';
+    const doc = {
+      fieldSchemas: {
+        [tableId]: {
+          type: 'table',
+          name: 'Table',
+          label: 'Table',
+          columns: [
+            { key: 'parameter', label: 'Parameter' },
+            { key: 'result', label: 'Result' },
+          ],
+          rows: [{ key: 'row1', label: '' }],
+        },
+        [`${tableId}_row1_parameter`]: { type: 'text', label: 'Parameter' },
+        [`${tableId}_row1_result`]: { type: 'text', label: 'Result' },
+      },
+      blocks: [
+        {
+          type: 'documentSection',
+          data: {
+            label: 'Main',
+            segments: [{ type: 'table', id: tableId, rows: [{ key: 'row1', label: '' }] }],
+            fieldValues: {
+              [`${tableId}_row1_parameter`]: '',
+              [`${tableId}_row1_result`]: '',
+            },
+          },
+        },
+      ],
+    };
+
+    const root = renderDocumentPreview(doc, { hideEmptyValues: true });
+    const table = root.querySelector('table');
+    assert.ok(table, 'header-only table should remain');
+    assert.match(table.querySelector('thead')?.textContent ?? '', /Parameter/);
+    assert.equal(table.querySelectorAll('tbody tr').length, 0);
+  });
 });

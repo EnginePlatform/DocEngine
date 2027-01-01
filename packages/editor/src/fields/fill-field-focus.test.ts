@@ -223,6 +223,121 @@ describe('fill-field-focus', () => {
     assert.equal(focus.shouldAdvanceFillFieldAfterPicker({ type: 'text' }), true);
   });
 
+  describe('auto-advance into logical fields', () => {
+    const tick = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+    const settle = async (done: () => boolean = () => true) => {
+      const deadline = Date.now() + 3000;
+      while (!done() && Date.now() < deadline) await tick(10);
+      // Leave room for any unexpected further advance to show up.
+      await tick(150);
+    };
+
+    async function setup(pickers: any, values: Record<string, any> = {}) {
+      const inline = await import('./inline-fields.js');
+      const { SchemaRegistry } = await import('../registry/schema-registry.js');
+      const fieldSchemas: any = {
+        a: { type: 'text', name: 'a', label: 'A' },
+        b: { type: 'logical', name: 'b', label: 'B', defaultValue: null },
+        c: { type: 'logical', name: 'c', label: 'C', defaultValue: null },
+        d: { type: 'text', name: 'd', label: 'D' },
+      };
+      const registry = new SchemaRegistry();
+      registry.setFieldSchemas(fieldSchemas);
+      const holder = makeHolder();
+      const updates: Record<string, any> = {};
+      const callbacks = {
+        ...pickers,
+        editorHolder: holder,
+        getRegistry: () => registry,
+        openTextPicker: async () => 'x',
+      };
+      const tokens: Record<string, any> = {};
+      for (const id of Object.keys(fieldSchemas)) {
+        tokens[id] = createFieldToken(id, values[id] ?? '', fieldSchemas[id].label, callbacks);
+        holder.append(tokens[id]);
+      }
+      const pick = (id: string) =>
+        inline.pickFillFieldFromToken(tokens[id], callbacks, (key: string, value: any) => {
+          updates[key] = value;
+        });
+      return { holder, tokens, updates, pick };
+    }
+
+    it('asks for an answer and continues after confirming', async () => {
+      const prompts: any[] = [];
+      const answers = [['No'], []];
+      const ctx = await setup(
+        {
+          openListPicker: async (opts: any) => {
+            prompts.push(opts);
+            return answers.shift();
+          },
+        },
+        { b: true },
+      );
+      await ctx.pick('a');
+      await settle(() => 'd' in ctx.updates);
+      assert.deepEqual(prompts.map((p) => [p.title, p.selected]), [['B', ['Yes']], ['C', []]]);
+      assert.equal(prompts[0].multi, false);
+      assert.equal(prompts[0].preserveSelection, true);
+      assert.deepEqual(ctx.updates, { a: 'x', b: false, c: null, d: 'x' });
+      ctx.holder.remove();
+    });
+
+    it('reads confirmed answers back from the token as booleans', async () => {
+      const { readTokenValue } = await import('./inline-fields.js');
+      const answers = [['Yes'], ['No']];
+      const ctx = await setup({ openListPicker: async () => answers.shift() });
+      await ctx.pick('a');
+      await settle(() => 'd' in ctx.updates);
+      assert.equal(readTokenValue(ctx.tokens.b), true);
+      assert.equal(readTokenValue(ctx.tokens.c), false);
+      ctx.holder.remove();
+    });
+
+    it('uses a host logical picker when provided', async () => {
+      const ctx = await setup({ openLogicalPicker: async () => true });
+      await ctx.pick('a');
+      await settle(() => 'd' in ctx.updates);
+      assert.deepEqual(ctx.updates, { a: 'x', b: true, c: true, d: 'x' });
+      ctx.holder.remove();
+    });
+
+    it('keeps the value and stops when cancelled', async () => {
+      let asked = false;
+      const ctx = await setup({
+        openListPicker: async () => {
+          asked = true;
+          throw new Error('cancelled');
+        },
+      });
+      await ctx.pick('a');
+      await settle(() => asked);
+      assert.equal(asked, true);
+      assert.deepEqual(ctx.updates, { a: 'x' });
+      assert.equal(getFocusedFillFieldToken(ctx.holder), ctx.tokens.b);
+      ctx.holder.remove();
+    });
+
+    it('does not toggle when no picker is available', async () => {
+      const ctx = await setup({});
+      await ctx.pick('a');
+      await settle();
+      assert.deepEqual(ctx.updates, { a: 'x' });
+      ctx.holder.remove();
+    });
+
+    it('still toggles inline on direct activation', async () => {
+      const ctx = await setup({
+        openListPicker: async () => assert.fail('unexpected picker'),
+      });
+      assert.equal(await ctx.pick('b'), true);
+      await settle();
+      assert.deepEqual(ctx.updates, { b: true });
+      ctx.holder.remove();
+    });
+  });
+
   it('scrollFillFieldIntoView nearest adjusts scroll parent without scrollIntoView', async () => {
     const focus = await import('./fill-field-focus.js');
     const scroller = document.createElement('div');

@@ -25,7 +25,7 @@ import {
   evaluateSectionVisibility,
   barcodeValueToPdfBlock,
 } from '@docengine/editor/node';
-import { isPivotTableValue, createEmptyPivotValue, formatNumericDisplay } from '@docengine/engine';
+import { isPivotTableValue, createEmptyPivotValue, formatNumericDisplay, resolveTableBorders, type TableBordersMode } from '@docengine/engine';
 import { htmlToPdfBlocks, htmlToPdfText, isBlockLevelHtml, pdfBlocksHaveContent, pdfTextContent, plainTextToPdfText, finalizePdfInlineParts, withPdfStyle } from './html-text.js';
 import {
   resolvePdfFieldStyleForExport,
@@ -723,7 +723,7 @@ function buildPivotPdfTable(tableId: string, ctx: PdfRenderContext): PdfContentN
       body: [headerRow, ...bodyRows],
       dontBreakRows: true,
     },
-    layout: resolveVisionTablePdfLayout({ hideBorders: !!schema.hideBorders }),
+    layout: resolveVisionTablePdfLayout({ borders: resolveTableBorders(schema) }),
     margin: [0, 0, 0, 8],
   };
 }
@@ -845,13 +845,14 @@ export function buildPdfTableBodyRows(tableId: any, ctx: PdfRenderContext, segme
     bodyRows.push(cells);
   }
 
-  if (!bodyRows.length) return null;
+  if (!bodyRows.length && (!hideEmpty || tableSchema.hideHeader)) return null;
   return {
     columnHeaderRow,
     bodyRows,
     columns,
     hideHeader: !!tableSchema.hideHeader,
-    hideBorders: !!tableSchema.hideBorders,
+    borders: resolveTableBorders(tableSchema),
+    hideBorders: resolveTableBorders(tableSchema) === 'none',
     includeRowLabels,
   };
 }
@@ -860,11 +861,10 @@ export function buildPdfTableFromBodyRows(
   columnHeaderRow: any,
   bodyRows: any,
   columns: any,
-  presentation: { hideHeader?: boolean; hideBorders?: boolean; includeRowLabels?: boolean } = {},
+  presentation: { hideHeader?: boolean; hideBorders?: boolean; borders?: TableBordersMode; includeRowLabels?: boolean } = {},
 ): PdfContentNode | null {
-  if (!bodyRows.length) return null;
-
   const hideHeader = !!presentation.hideHeader;
+  if (!bodyRows.length && hideHeader) return null;
   const body = hideHeader ? [...bodyRows] : [columnHeaderRow, ...bodyRows];
   const dataWidths = tableColumnWidthsFromSchema(columns);
   const widths = presentation.includeRowLabels
@@ -911,7 +911,7 @@ function buildContinuationRepeatableChunk(
   repeatSectionContent: PdfContentNode[] = [],
   pageHeaderMode = false,
   sectionHeaderStyle: any = {},
-  presentation: { hideHeader?: boolean; hideBorders?: boolean } = {},
+  presentation: { hideHeader?: boolean; hideBorders?: boolean; borders?: TableBordersMode } = {},
 ): PdfContentNode | null {
   const table = buildPdfTableFromBodyRows(columnHeaderRow, chunkRows, columns, presentation);
   if (!table) return null;
@@ -942,7 +942,7 @@ function shrinkContinuationRowsUntilFitsPage(
   repeatSectionContent: any,
   pageSetup: PdfPageSetup | undefined,
   sectionHeaderStyle: any = {},
-  presentation: { hideHeader?: boolean; hideBorders?: boolean } = {},
+  presentation: { hideHeader?: boolean; hideBorders?: boolean; borders?: TableBordersMode } = {},
 ) {
   const pageHeaderMode = usesRepeatablePageHeader(pageSetup);
   let rows = [...chunkRows];
@@ -982,7 +982,7 @@ function shrinkFirstChunkUntilFitsPage(
   firstChunkLeadingContent: any,
   pageSetup: PdfPageSetup | undefined,
   sectionHeaderStyle: any = {},
-  presentation: { hideHeader?: boolean; hideBorders?: boolean } = {},
+  presentation: { hideHeader?: boolean; hideBorders?: boolean; borders?: TableBordersMode } = {},
 ) {
   if (!rowChunks.length || !rowChunks[0]?.length) return rowChunks;
 
@@ -1018,10 +1018,11 @@ function shrinkFirstChunkUntilFitsPage(
 export function buildPdfTable(tableId: any, ctx: PdfRenderContext, segmentRows: any): PdfContentNode | null {
   const parts = buildPdfTableBodyRows(tableId, ctx, segmentRows);
   if (!parts) return null;
-  const { columnHeaderRow, bodyRows, columns, hideHeader, hideBorders, includeRowLabels } = parts;
+  const { columnHeaderRow, bodyRows, columns, hideHeader, hideBorders, borders, includeRowLabels } = parts;
   return buildPdfTableFromBodyRows(columnHeaderRow, bodyRows, columns, {
     hideHeader,
     hideBorders,
+    borders,
     includeRowLabels,
   });
 }
@@ -1046,8 +1047,8 @@ export function buildRepeatableTableContent(
   const pageHeaderMode = usesRepeatablePageHeader(pageSetup);
   const effectiveRepeatContent = pageHeaderMode ? [] : repeatSectionContent;
 
-  const { columnHeaderRow, bodyRows, columns, hideHeader, hideBorders, includeRowLabels } = parts;
-  const presentation = { hideHeader, hideBorders, includeRowLabels };
+  const { columnHeaderRow, bodyRows, columns, hideHeader, hideBorders, borders, includeRowLabels } = parts;
+  const presentation = { hideHeader, hideBorders, borders, includeRowLabels };
   const priorContentHeightPt = estimatePdfContentHeightPt(priorContent);
   const repeatSectionContentHeightPt = pageHeaderMode
     ? 0

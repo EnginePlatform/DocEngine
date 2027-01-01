@@ -17,7 +17,12 @@ import { buildFontRegistry as buildNodeFontRegistry } from './fonts.js';
 import { buildPdfTable, createPdfRenderContext, renderSegmentsToPdfContent, renderSegmentsToPdfProseBlocks, buildRepeatableSectionTitleNode, buildPdfSectionTitleNode } from './segment-renderer.js';
 import { htmlToPdfBlocks, isBlockLevelHtml, plainTextNewlinesToBrHtml, plainTextToPdfText, stampExplicitPdfBold, finalizePdfInlineParts } from './html-text.js';
 import { renderDocumentToPdfContent, shouldUseLegacyPdfExport } from './multipage-renderer.js';
-import { VISION_TABLE_PDF_LAYOUT, VISION_TABLE_BORDERLESS_PDF_LAYOUT } from './table-layout.js';
+import {
+  VISION_TABLE_PDF_LAYOUT,
+  VISION_TABLE_BORDERLESS_PDF_LAYOUT,
+  VISION_TABLE_HORIZONTAL_PDF_LAYOUT,
+  VISION_TABLE_OUTLINE_PDF_LAYOUT,
+} from './table-layout.js';
 import { marginMmToPt, mmToPt, resolvePageSize } from './units.js';
 import {
   buildRepeatableSectionPageHeader,
@@ -616,7 +621,29 @@ describe('renderDocumentToPdfDefinition', () => {
       },
       [{ key: 'row3' }],
     );
-    assert.equal(emptyRowTable, null);
+    assert.ok(emptyRowTable);
+    assert.equal(emptyRowTable.table.body.length, 1);
+    assert.equal(
+      emptyRowTable.table.body[0][0].text?.[0]?.text ?? emptyRowTable.table.body[0][0].text,
+      'Column 1',
+    );
+
+    const hiddenHeaderEmptyTable = buildPdfTable(
+      tableId,
+      {
+        ...ctx,
+        fieldSchemas: {
+          ...fieldSchemas,
+          [tableId]: { ...fieldSchemas[tableId], hideHeader: true },
+        },
+        fieldValues: {
+          [cell5]: '',
+          [cell6]: '',
+        },
+      },
+      [{ key: 'row3' }],
+    );
+    assert.equal(hiddenHeaderEmptyTable, null);
   });
 
   it('skips rows where only column label placeholders are stored as values', () => {
@@ -828,6 +855,54 @@ describe('renderDocumentToPdfDefinition', () => {
     assert.equal(table.layout, VISION_TABLE_BORDERLESS_PDF_LAYOUT);
     assert.equal((table.layout as any).hLineWidth(), 0);
     assert.equal((table.layout as any).vLineWidth(), 0);
+  });
+
+  it('honors horizontal and outline table border modes', () => {
+    const schemas: any = makeTemplate().fieldSchemas;
+    schemas[tableId] = {
+      ...schemas[tableId],
+      borders: 'horizontal',
+    };
+    const horizontal = buildPdfTable(tableId, {
+      fieldSchemas: schemas,
+      blocks: [],
+      fieldValues: {
+        [cellFieldId(tableId, 'row1', 'od')]: '0.8',
+        [cellFieldId(tableId, 'row1', 'os')]: '0.9',
+      },
+      resolveFontName: (name: any) => name ?? 'Roboto',
+      fieldValueStyle: {},
+    }, tableSchema.rows);
+    assert.ok(horizontal);
+    assert.equal(horizontal.layout, VISION_TABLE_HORIZONTAL_PDF_LAYOUT);
+    assert.equal((horizontal.layout as any).hLineWidth(0, horizontal), 0.75);
+    assert.equal((horizontal.layout as any).vLineWidth(0, horizontal), 0);
+
+    schemas[tableId] = {
+      ...schemas[tableId],
+      borders: 'outline',
+      hideBorders: false,
+    };
+    const outline = buildPdfTable(tableId, {
+      fieldSchemas: schemas,
+      blocks: [],
+      fieldValues: {
+        [cellFieldId(tableId, 'row1', 'od')]: '0.8',
+        [cellFieldId(tableId, 'row1', 'os')]: '0.9',
+      },
+      resolveFontName: (name: any) => name ?? 'Roboto',
+      fieldValueStyle: {},
+    }, tableSchema.rows);
+    assert.ok(outline);
+    assert.equal(outline.layout, VISION_TABLE_OUTLINE_PDF_LAYOUT);
+    const bodyLen = outline.table.body.length;
+    const colLen = outline.table.widths.length;
+    assert.equal((outline.layout as any).hLineWidth(0, outline), 0.75);
+    assert.equal((outline.layout as any).hLineWidth(1, outline), 0);
+    assert.equal((outline.layout as any).hLineWidth(bodyLen, outline), 0.75);
+    assert.equal((outline.layout as any).vLineWidth(0, outline), 0.75);
+    assert.equal((outline.layout as any).vLineWidth(1, outline), 0);
+    assert.equal((outline.layout as any).vLineWidth(colLen, outline), 0.75);
   });
 
   it('converts rich text HTML in table cells with formatting', () => {

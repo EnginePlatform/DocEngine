@@ -618,7 +618,7 @@ interface LogicalFieldSchema extends FieldSchemaBase {
 }
 ```
 
-Fill mode uses **inline click-to-cycle** (empty → Yes, then Yes ↔ No). No modal. Export/PDF display: `Yes` / `No`.
+Fill mode uses **inline click-to-cycle** (empty → Yes, then Yes ↔ No). When auto-advance reaches a logical field, a Yes/No modal opens instead (host `openLogicalPicker`, else `openListPicker`) and confirming advances to the next field. Export/PDF display: `Yes` / `No`.
 
 #### `signature`
 
@@ -1312,7 +1312,7 @@ That gives you: palette entry, default schema, designer extras, empty/default va
 
 `text`, `integer`, `date`, `signature`, `list`, `tree`, `image`, `child`, `computed`
 
-Logical fields use inline click-to-cycle in fill mode (no picker modal). Hosts may still supply `openLogicalPicker` for a custom modal, but the built-in handler cycles inline by default.
+Logical fields use inline click-to-cycle when activated directly in fill mode. When auto-advance reaches a logical field, the editor asks for an answer with the host `openLogicalPicker` if supplied, otherwise with `openListPicker` (Yes/No, `preserveSelection: true`).
 
 Point `picker` at one of these in `toDisplayConfig` / `toPickerConfig`. Fully custom pickers can also be supplied via `createEditor({ pickers: ... })`.
 

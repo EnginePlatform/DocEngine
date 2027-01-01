@@ -1679,6 +1679,23 @@ body.document-columns-col-resize-active .field-token {
   border: none;
 }
 
+.vision-table--borders-horizontal th,
+.vision-table--borders-horizontal td {
+  border-left: none;
+  border-right: none;
+  border-top: 1px solid #e2e8f0;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.vision-table--borders-outline {
+  border: 1px solid #e2e8f0;
+}
+
+.vision-table--borders-outline th,
+.vision-table--borders-outline td {
+  border: none;
+}
+
 .vision-table th {
   background: #f0f0f0;
   font-family: inherit;
@@ -5565,6 +5582,23 @@ body.field-mapping-split-active {
 
 .preview-document .vision-table--borderless th,
 .preview-document .vision-table--borderless td {
+  border: none;
+}
+
+.preview-document .vision-table--borders-horizontal th,
+.preview-document .vision-table--borders-horizontal td {
+  border-left: none;
+  border-right: none;
+  border-top: 1px solid #e2e8f0;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.preview-document .vision-table--borders-outline {
+  border: 1px solid #e2e8f0;
+}
+
+.preview-document .vision-table--borders-outline th,
+.preview-document .vision-table--borders-outline td {
   border: none;
 }
 
